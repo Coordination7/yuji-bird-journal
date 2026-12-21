@@ -1,57 +1,6 @@
 {
-  "sightings": [
-    {
-      "id": "rec-4a431080-b269-43eb-a1dc-289ce5ddad1a",
-      "catalogNo": "018",
-      "speciesId": "custom-delete-e2e",
-      "title": "观鸟图鉴 · 删除测试湿地",
-      "note": "删除同步测试照片（临时）",
-      "date": "2026-12-21T09:15",
-      "location": {
-        "province": "浙江",
-        "city": "杭州",
-        "site": "删除测试湿地"
-      },
-      "exif": {
-        "camera": "Test Camera",
-        "focalLength": "600 mm",
-        "aperture": "f/4",
-        "shutter": "1/1000 s",
-        "iso": 400,
-        "pixelWidth": 1280,
-        "pixelHeight": 854,
-        "fileSize": 105030
-      },
-      "tags": [
-        "临时测试"
-      ],
-      "image": {
-        "small": "uploads/rec-4a431080-b269-43eb-a1dc-289ce5ddad1a-60de95a425-thumb.jpg",
-        "large": "uploads/rec-4a431080-b269-43eb-a1dc-289ce5ddad1a-60de95a425-full.jpg",
-        "width": 1280,
-        "height": 854
-      },
-      "isSample": false,
-      "createdAt": 1797863912966
-    }
-  ],
-  "species": [
-    {
-      "id": "custom-delete-e2e",
-      "name": "自动化删除测试鸟",
-      "englishName": "Delete Test Bird",
-      "latinName": "Avis deletus",
-      "group": "鸣禽",
-      "order": "—",
-      "family": "—",
-      "residency": "留鸟",
-      "iucn": "LC",
-      "endemic": false,
-      "length": "12 cm",
-      "habitat": "临时测试湿地",
-      "description": "用于验证桌面端删除词条与照片并同步到网页端的临时鸟种，验证完成后会被删除。"
-    }
-  ],
+  "sightings": [],
+  "species": [],
   "settings": {
     "home": {
       "heroRecordId": null,
@@ -64,6 +13,7 @@
     "speciesOverrides": {},
     "sampleOverrides": {},
     "hiddenSampleIds": [],
+    "hiddenSpeciesIds": [],
     "speciesOrder": [],
     "photoOrder": [],
     "heroSlides": [],
