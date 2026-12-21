@@ -146,6 +146,7 @@ async function main() {
     '',
   ].join('\r\n');
   await writeFile(join(RELEASE, '使用说明.txt'), guide, 'utf8');
+  await writeFile(join(appDir, '使用说明.txt'), guide, 'utf8');
 
   console.log('Zipping portable bundle…');
   const zipPath = join(RELEASE, ZIP_NAME);
