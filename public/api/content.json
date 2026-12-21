@@ -1,6 +1,477 @@
 {
-  "sightings": [],
-  "species": [],
+  "sightings": [
+    {
+      "id": "rec-a43ce05c-e64c-4610-bdd5-b5bede90316b",
+      "catalogNo": "018",
+      "speciesId": "daurian-redstart",
+      "title": "观鸟图鉴 · 洋湖湿地",
+      "note": "",
+      "date": "2025-10-24T10:36",
+      "location": {
+        "province": "湖南",
+        "city": "长沙",
+        "site": "洋湖湿地",
+        "latitude": 28.19409,
+        "longitude": 112.98228
+      },
+      "exif": {
+        "camera": "Nikon Z6_3",
+        "lens": "VR 200-500mm f/5.6E",
+        "focalLength": "500 mm",
+        "aperture": "f/5.6",
+        "shutter": "1/500 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 800,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 129970
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-a43ce05c-e64c-4610-bdd5-b5bede90316b-f263817086-thumb.webp",
+        "large": "uploads/rec-a43ce05c-e64c-4610-bdd5-b5bede90316b-f263817086-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797871134871
+    },
+    {
+      "id": "rec-284f85de-fd29-44a7-a0b4-09f9319e2eab",
+      "catalogNo": "019",
+      "speciesId": "daurian-redstart",
+      "title": "观鸟图鉴 · 洋湖湿地",
+      "note": "",
+      "date": "2025-10-24T10:37",
+      "location": {
+        "province": "湖南",
+        "city": "长沙",
+        "site": "洋湖湿地",
+        "latitude": 28.19409,
+        "longitude": 112.98228
+      },
+      "exif": {
+        "camera": "Nikon Z6_3",
+        "lens": "VR 200-500mm f/5.6E",
+        "focalLength": "500 mm",
+        "aperture": "f/5.6",
+        "shutter": "1/500 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 500,
+        "pixelWidth": 2200,
+        "pixelHeight": 1466,
+        "fileSize": 192028
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-284f85de-fd29-44a7-a0b4-09f9319e2eab-a670850689-thumb.webp",
+        "large": "uploads/rec-284f85de-fd29-44a7-a0b4-09f9319e2eab-a670850689-full.webp",
+        "width": 2200,
+        "height": 1466
+      },
+      "isSample": false,
+      "createdAt": 1797871236037
+    },
+    {
+      "id": "rec-1d897b3d-cd54-48bc-9da6-dc545a7ef18a",
+      "catalogNo": "020",
+      "speciesId": "custom-mxxi7xs2-eb1r",
+      "title": "观鸟图鉴 · 七里井",
+      "note": "",
+      "date": "2026-01-29T09:00",
+      "location": {
+        "province": "湖南",
+        "city": "衡阳",
+        "site": "七里井",
+        "latitude": 26.90036,
+        "longitude": 112.60769
+      },
+      "exif": {
+        "camera": "Nikon Z63",
+        "lens": "VR 200-500mm f/5.6E",
+        "colorSpace": "sRGB",
+        "pixelWidth": 2200,
+        "pixelHeight": 1468,
+        "fileSize": 83834
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-1d897b3d-cd54-48bc-9da6-dc545a7ef18a-0149aa7e08-thumb.webp",
+        "large": "uploads/rec-1d897b3d-cd54-48bc-9da6-dc545a7ef18a-0149aa7e08-full.webp",
+        "width": 2200,
+        "height": 1468
+      },
+      "isSample": false,
+      "createdAt": 1797871414471
+    },
+    {
+      "id": "rec-0077136f-b3c8-470f-8b7b-48ee2eca3c9c",
+      "catalogNo": "021",
+      "speciesId": "custom-mxxian7k-pm9c",
+      "title": "观鸟图鉴 · 烈士公园",
+      "note": "",
+      "date": "2026-02-04T09:00",
+      "location": {
+        "province": "广东",
+        "city": "广州",
+        "site": "烈士公园",
+        "latitude": 23.12518,
+        "longitude": 113.28064
+      },
+      "exif": {
+        "camera": "Nikon Z63",
+        "lens": "VR 200-500mm f/5.6E",
+        "colorSpace": "sRGB",
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 397800
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-0077136f-b3c8-470f-8b7b-48ee2eca3c9c-3393185dde-thumb.webp",
+        "large": "uploads/rec-0077136f-b3c8-470f-8b7b-48ee2eca3c9c-3393185dde-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797871540741
+    },
+    {
+      "id": "rec-5578b207-37a6-4844-9c1a-5df0692b7ad1",
+      "catalogNo": "022",
+      "speciesId": "custom-mxxiceye-d2z4",
+      "title": "观鸟图鉴 · 白云山",
+      "note": "",
+      "date": "2026-02-04T10:00",
+      "location": {
+        "province": "广东",
+        "city": "广州",
+        "site": "白云山",
+        "latitude": 23.12518,
+        "longitude": 113.28064
+      },
+      "exif": {
+        "camera": "Nikon Z63",
+        "lens": "VR 200-500mm f/5.6E",
+        "colorSpace": "sRGB",
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 164366
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-5578b207-37a6-4844-9c1a-5df0692b7ad1-a00cc5ea35-thumb.webp",
+        "large": "uploads/rec-5578b207-37a6-4844-9c1a-5df0692b7ad1-a00cc5ea35-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797871623354
+    },
+    {
+      "id": "rec-eefce4d7-3172-403f-b421-96429155d1ea",
+      "catalogNo": "023",
+      "speciesId": "custom-mxxiggl5-6zho",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "傍晚拍摄，和两只喜鹊追逐，鼻未秃，应为亚成",
+      "date": "2026-10-12T17:00",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z8",
+        "lens": "NIKKOR Z 180-600mm f5.6-6.3 VR",
+        "colorSpace": "sRGB",
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 124620
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-eefce4d7-3172-403f-b421-96429155d1ea-016a74852e-thumb.webp",
+        "large": "uploads/rec-eefce4d7-3172-403f-b421-96429155d1ea-016a74852e-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797871812094
+    },
+    {
+      "id": "rec-7de7a7cd-b176-4b41-99e1-29a59275f71e",
+      "catalogNo": "024",
+      "speciesId": "grey-heron",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "距离较远目视不清，误以为另一只秃鼻乌鸦或喜鹊，回放才发现是一般路过苍师傅",
+      "date": "2026-10-12T17:30",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z8",
+        "lens": "NIKKOR Z 180-600mm f5.6-6.3 VR",
+        "colorSpace": "sRGB",
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 85960
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-7de7a7cd-b176-4b41-99e1-29a59275f71e-6a66b6200b-thumb.webp",
+        "large": "uploads/rec-7de7a7cd-b176-4b41-99e1-29a59275f71e-6a66b6200b-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797871887996
+    },
+    {
+      "id": "rec-435ab43e-6475-47bc-a1c6-ef4315da21c4",
+      "catalogNo": "025",
+      "speciesId": "custom-mxximcgz-pi49",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-07-21T19:33",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z6_3",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600 mm",
+        "focalLength35": "900 mm",
+        "aperture": "f/8",
+        "shutter": "1/800 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "手动 (M)",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 6400,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 906088
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-435ab43e-6475-47bc-a1c6-ef4315da21c4-f60f348397-thumb.webp",
+        "large": "uploads/rec-435ab43e-6475-47bc-a1c6-ef4315da21c4-f60f348397-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797872086696
+    },
+    {
+      "id": "rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983",
+      "catalogNo": "026",
+      "speciesId": "custom-mxxiq51g-2awj",
+      "title": "观鸟图鉴 · 卧龙山",
+      "note": "最小的啄木鸟",
+      "date": "2025-05-23T16:00",
+      "location": {
+        "province": "江西",
+        "city": "南昌",
+        "site": "卧龙山",
+        "latitude": 28.67649,
+        "longitude": 115.89215
+      },
+      "exif": {
+        "camera": "Nikon D800E",
+        "lens": "VR 200-500mm f/5.6 E",
+        "colorSpace": "sRGB",
+        "pixelWidth": 1528,
+        "pixelHeight": 1020,
+        "fileSize": 124270
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983-2d18ed203f-thumb.webp",
+        "large": "uploads/rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983-2d18ed203f-full.webp",
+        "width": 1528,
+        "height": 1020
+      },
+      "isSample": false,
+      "createdAt": 1797872263689
+    },
+    {
+      "id": "rec-dd68d4f9-c2c3-4102-99cf-f274328155ad",
+      "catalogNo": "027",
+      "speciesId": "custom-mxxirq23-imlb",
+      "title": "观鸟图鉴 · 月亮湾",
+      "note": "",
+      "date": "2025-05-29T18:12",
+      "location": {
+        "province": "江西",
+        "city": "南昌",
+        "site": "月亮湾",
+        "latitude": 28.67649,
+        "longitude": 115.89215
+      },
+      "exif": {
+        "camera": "Nikon D800E",
+        "lens": "200.0-500.0 mm f/5.6",
+        "focalLength": "500 mm",
+        "aperture": "f/5.6",
+        "shutter": "1/500 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "快门优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 3200,
+        "pixelWidth": 1468,
+        "pixelHeight": 2200,
+        "fileSize": 180444
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-dd68d4f9-c2c3-4102-99cf-f274328155ad-dc737adbc5-thumb.webp",
+        "large": "uploads/rec-dd68d4f9-c2c3-4102-99cf-f274328155ad-dc737adbc5-full.webp",
+        "width": 1468,
+        "height": 2200
+      },
+      "isSample": false,
+      "createdAt": 1797872337583
+    }
+  ],
+  "species": [
+    {
+      "id": "custom-mxxi7xs2-eb1r",
+      "name": "黑尾蜡嘴雀",
+      "englishName": "Chinese Grosbeak",
+      "latinName": "Eophona migratoria",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "燕雀科",
+      "residency": "留鸟",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "黑尾蜡嘴雀（学名： Eophona migratoria）又名蜡嘴、小桑嘴、皂儿（雄鳥）、灰儿（雌鳥）、小桑鳲、小黃嘴雀，为燕雀科黃嘴雀屬下的一个种。"
+    },
+    {
+      "id": "custom-mxxian7k-pm9c",
+      "name": "红耳鹎",
+      "englishName": "Red-whiskered Bulbul",
+      "latinName": "Pycnonotus jocosus",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "鹎科",
+      "residency": "留鸟",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "红耳鹎，（學名： Pycnonotus jocosus），又名髻士丁，红颊鹎，俗名高髻冠、高鸡冠、高冠鸟、黑头公、紅屎忽、 GEL頭雀、 MK雀等。"
+    },
+    {
+      "id": "custom-mxxiceye-d2z4",
+      "name": "叉尾太阳鸟",
+      "englishName": "Fork-tailed Sunbird",
+      "latinName": "Aethopyga christinae",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "太阳鸟科",
+      "residency": "留鸟",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "叉尾太阳鸟（学名： Aethopyga christinae）为太阳鸟科太阳鸟属的鸟类。分布于越南、老挝以及中国大陆的四川、云南、贵州、湖南、广西、广东、福建等地，多见于中、低山丘陵地带的山沟、山溪旁和山坡阔叶林、亦见于村寨附近的树丛中，活动在热带雨林和油茶林。该物种的模式产地在海南岛。"
+    },
+    {
+      "id": "custom-mxxiggl5-6zho",
+      "name": "秃鼻乌鸦",
+      "englishName": "Rook",
+      "latinName": "Corvus frugilegus",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "鸦科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "禿鼻鴉（學名： Corvus frugilegus）又名禿鼻烏鴉、老鴉、老鴰、山鳥、山老公、風鴉，通稱烏鴉。是鴉科鴉屬的一種。"
+    },
+    {
+      "id": "custom-mxximcgz-pi49",
+      "name": "山鹛",
+      "englishName": "Beijing Babbler",
+      "latinName": "Rhopophilus pekinensis",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "鸦雀科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": true,
+      "length": "—",
+      "habitat": "—",
+      "description": "山鹛（学名： Rhopophilus pekinensis）属于雀形目鸦雀科，又名山莺、华北山莺、北京山鹛、小背串、长尾巴狼，是中国特有鸟种。"
+    },
+    {
+      "id": "custom-mxxiq51g-2awj",
+      "name": "斑姬啄木鸟",
+      "englishName": "Speckled Piculet",
+      "latinName": "Picumnus innominatus",
+      "group": "攀禽",
+      "order": "䴕形目",
+      "family": "啄木鸟科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "斑姬啄木鸟（学名： Picumnus innominatus）为啄木鸟科姬啄木鸟属的鸟类，分布于亚洲东部和东南部。该物种的模式产地在锡金。"
+    },
+    {
+      "id": "custom-mxxirq23-imlb",
+      "name": "红尾水鸲",
+      "englishName": "Plumbeous Water Redstart",
+      "latinName": "Phoenicurus fuliginosus",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "鹟科",
+      "residency": "留鸟",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "红尾水鸲（学名： Phoenicurus fuliginosus），又名铅色水鸫、铅色水鸲，台湾话称石青仔（台罗：tsio̍h-tshenn-á/tsio̍h-tshinn-á），为鹟科红尾鸲属下的一个种。分布于南亚、东南亚和中国。雄鸟为灰蓝色，雌鸟则为灰色。其俗名源于其颜色类似铅。它们通常栖息于快速流动的溪流和河流附近。"
+    }
+  ],
   "settings": {
     "home": {
       "heroRecordId": null,
@@ -12,10 +483,39 @@
     "version": 1,
     "speciesOverrides": {},
     "sampleOverrides": {},
-    "hiddenSampleIds": [],
+    "hiddenSampleIds": [
+      "sighting-017",
+      "sighting-016",
+      "sighting-001",
+      "sighting-002",
+      "sighting-003",
+      "sighting-004",
+      "sighting-005",
+      "sighting-006",
+      "sighting-007",
+      "sighting-008",
+      "sighting-009",
+      "sighting-010",
+      "sighting-011",
+      "sighting-012",
+      "sighting-013",
+      "sighting-014",
+      "sighting-015"
+    ],
     "hiddenSpeciesIds": [],
     "speciesOrder": [],
-    "photoOrder": [],
+    "photoOrder": [
+      "rec-0077136f-b3c8-470f-8b7b-48ee2eca3c9c",
+      "rec-5578b207-37a6-4844-9c1a-5df0692b7ad1",
+      "rec-284f85de-fd29-44a7-a0b4-09f9319e2eab",
+      "rec-a43ce05c-e64c-4610-bdd5-b5bede90316b",
+      "rec-1d897b3d-cd54-48bc-9da6-dc545a7ef18a",
+      "rec-7de7a7cd-b176-4b41-99e1-29a59275f71e",
+      "rec-eefce4d7-3172-403f-b421-96429155d1ea",
+      "rec-dd68d4f9-c2c3-4102-99cf-f274328155ad",
+      "rec-435ab43e-6475-47bc-a1c6-ef4315da21c4",
+      "rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983"
+    ],
     "heroSlides": [],
     "recentSpecies": [],
     "speciesCovers": {},
