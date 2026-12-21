@@ -1,5 +1,34 @@
 {
-  "sightings": [],
+  "sightings": [
+    {
+      "id": "rec-dfa4d67e-06c9-49f4-a184-18f308c667cf",
+      "catalogNo": "018",
+      "speciesId": "eurasian-tree-sparrow",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-10-24T12:00",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区"
+      },
+      "exif": {
+        "colorSpace": "sRGB",
+        "pixelWidth": 1467,
+        "pixelHeight": 2200,
+        "fileSize": 361704
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-dfa4d67e-06c9-49f4-a184-18f308c667cf-5d6a9e91af-thumb.webp",
+        "large": "uploads/rec-dfa4d67e-06c9-49f4-a184-18f308c667cf-5d6a9e91af-full.webp",
+        "width": 1467,
+        "height": 2200
+      },
+      "isSample": false,
+      "createdAt": 1797863027117
+    }
+  ],
   "species": [],
   "settings": {
     "home": {
@@ -12,9 +41,45 @@
     "version": 1,
     "speciesOverrides": {},
     "sampleOverrides": {},
-    "hiddenSampleIds": [],
+    "hiddenSampleIds": [
+      "sighting-017",
+      "sighting-016",
+      "sighting-015",
+      "sighting-014",
+      "sighting-013",
+      "sighting-012",
+      "sighting-011",
+      "sighting-010",
+      "sighting-009",
+      "sighting-008",
+      "sighting-007",
+      "sighting-006",
+      "sighting-005",
+      "sighting-004",
+      "sighting-003",
+      "sighting-002",
+      "sighting-001"
+    ],
     "speciesOrder": [],
-    "photoOrder": [],
+    "photoOrder": [
+      "sighting-017",
+      "sighting-016",
+      "sighting-015",
+      "sighting-014",
+      "sighting-013",
+      "sighting-012",
+      "sighting-011",
+      "sighting-010",
+      "sighting-009",
+      "sighting-008",
+      "sighting-007",
+      "sighting-006",
+      "sighting-005",
+      "sighting-004",
+      "sighting-003",
+      "sighting-002",
+      "sighting-001"
+    ],
     "heroSlides": [],
     "recentSpecies": [],
     "speciesCovers": {},
