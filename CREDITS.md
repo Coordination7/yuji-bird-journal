@@ -41,10 +41,8 @@
 - [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond)（英文展示衬线，正体 + 斜体）
 - [Manrope](https://fonts.google.com/specimen/Manrope)（英文无衬线与数字）
 - [DM Mono](https://fonts.google.com/specimen/DM+Mono)（EXIF 等宽数字）
-- [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC)（中文标题衬线，500 / 700 / 900）
-- [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC)（中文正文黑体，400 / 500 / 600）
 
-中文子集按页面实际用字以 `unicode-range` 分片生成，脚本见 `scripts/prepare-fonts.mjs`。
+中文使用访问设备自带的系统字体：标题为 Songti SC / STSong / 宋体 / Noto Serif CJK（serif），正文为 PingFang SC / Microsoft YaHei / Noto Sans CJK（sans-serif）。这样不必下载 2.5 MB 的中文 Web 字体子集，在 GitHub Pages 的跨境访问下首屏明显更快。英文字体子集由 `scripts/prepare-fonts.mjs` 生成并随站点托管。
 
 ## 开源依赖
 

@@ -98,7 +98,7 @@ export async function buildShareCard(
   // Brand top-left.
   ctx.fillStyle = ink;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = '900 42px "Noto Serif SC", "Microsoft YaHei", serif';
+  ctx.font = '900 42px "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif';
   ctx.fillText('羽迹', 68, 96);
   ctx.fillStyle = accent;
   ctx.beginPath();
@@ -127,12 +127,12 @@ export async function buildShareCard(
   roundRect(ctx, 60, 136, 128, 38, 0);
   ctx.fill();
   ctx.fillStyle = cream;
-  ctx.font = '600 17px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  ctx.font = '600 17px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   ctx.fillText(species.group, 82, 162);
 
   // Species heading.
   ctx.fillStyle = ink;
-  ctx.font = '900 68px "Noto Serif SC", "Microsoft YaHei", serif';
+  ctx.font = '900 68px "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif';
   const cn = fitText(ctx, species.name, 590);
   ctx.fillText(cn, 68, 978);
   const cnWidth = ctx.measureText(cn).width;
@@ -146,7 +146,7 @@ export async function buildShareCard(
 
   // Sighting title.
   ctx.fillStyle = ink;
-  ctx.font = '700 32px "Noto Serif SC", "Microsoft YaHei", serif';
+  ctx.font = '700 32px "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif';
   const title = fitText(ctx, `“${record.title}”`, 1040);
   ctx.fillText(title, 68, 1062);
 
@@ -156,7 +156,7 @@ export async function buildShareCard(
   ctx.arc(78, 1114, 7, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#3d5148';
-  ctx.font = '500 24px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  ctx.font = '500 24px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   const loc = `${record.location.province === record.location.city ? record.location.city : `${record.location.province} · ${record.location.city}`}  /  ${record.location.site}`;
   ctx.fillText(fitText(ctx, loc, 760), 98, 1122);
   ctx.textAlign = 'right';
@@ -187,16 +187,16 @@ export async function buildShareCard(
       ctx.stroke();
     }
     ctx.fillStyle = 'rgba(245,239,223,0.56)';
-    ctx.font = '600 14px Manrope, "Noto Sans SC", sans-serif';
+    ctx.font = '600 14px Manrope, "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillText(label, cx, 1213);
     ctx.fillStyle = cream;
-    ctx.font = '500 40px Manrope, "Noto Sans SC", sans-serif';
+    ctx.font = '500 40px Manrope, "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillText(fitText(ctx, value, colW - 56), cx, 1275);
   });
 
   // Gear line.
   ctx.fillStyle = muted;
-  ctx.font = '500 20px Manrope, "Noto Sans SC", sans-serif';
+  ctx.font = '500 20px Manrope, "PingFang SC", "Microsoft YaHei", sans-serif';
   const gearLine = [exif.camera, exif.lens, exif.pixelWidth && exif.pixelHeight ? `${exif.pixelWidth} × ${exif.pixelHeight}` : '', exif.fileSize ? formatFileSize(exif.fileSize) : '']
     .filter(Boolean)
     .join('   ·   ');
@@ -210,7 +210,7 @@ export async function buildShareCard(
   ctx.lineTo(W - 68, 1402);
   ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.font = '700 24px "Noto Serif SC", "Microsoft YaHei", serif';
+  ctx.font = '700 24px "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif';
   ctx.fillText('循着羽迹，与飞鸟相遇。', 68, 1444);
   ctx.textAlign = 'right';
   ctx.fillStyle = muted;

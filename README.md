@@ -127,7 +127,7 @@ Node.js 22 + Express 5（server/index.mjs）
         └─ admin-password.txt    仅未设置 ADMIN_PASSWORD 时自动生成
 ```
 
-- **前端**：React 19、TypeScript、Vite 6、exifr、lucide-react、原生 CSS 与设计变量；本地托管中英文字体子集（Cormorant Garamond、Manrope、DM Mono、Noto Serif SC、Noto Sans SC）。
+- **前端**：React 19、TypeScript、Vite 6、exifr、lucide-react、原生 CSS 与设计变量；本地托管英文字体子集（Cormorant Garamond、Manrope、DM Mono），中文使用系统宋体 / 苹方 / 微软雅黑，避免在慢速跨境链路上加载 2.5 MB 的中文字体包。
 - **后台**：Express 5、multer 2、dotenv；无原生编译依赖，Node 20+ 即可（开发使用 Node 24，Docker 使用 Node 22）。
 - **持久化**：JSON 文件 + 磁盘图片，原子写入（临时文件 + rename）+ 串行写入队列；适合个人网站体量、单实例部署。部署时必须把 `DATA_DIR` 放在持久卷 / 持久磁盘上。
 - **安全要点**：

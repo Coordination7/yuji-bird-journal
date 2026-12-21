@@ -27,10 +27,13 @@
   --cream-soft: rgba(246, 240, 226, 0.68);
   --cream-line: rgba(246, 240, 226, 0.15);
   --danger: #b43e32;
-  --font-cn-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
-  --font-cn-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* Chinese uses system Songti/PingFang so the site stays fast on slow
+     international links (GitHub Pages from China). Latin display faces below
+     are self-hosted. */
+  --font-cn-serif: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', serif;
+  --font-cn-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Manrope', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-sans: 'Manrope', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --font-mono: 'DM Mono', 'SFMono-Regular', Consolas, monospace;
   --container: 1320px;
   --gutter: clamp(20px, 4vw, 56px);

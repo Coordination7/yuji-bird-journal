@@ -29,20 +29,20 @@ import {
 import { absoluteSiteUrl, useRouter } from './lib/router';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import SightingDetail from './components/SightingDetail';
 import HomePage from './pages/HomePage';
+import AtlasPage from './pages/AtlasPage';
+import SpeciesPage from './pages/SpeciesPage';
+import AboutPage from './pages/AboutPage';
+import NotFoundPage from './pages/NotFoundPage';
 
-// Non-home pages, the photo overlay and all admin-only editors are split into
-// separate chunks. The homepage first paint stays small (important for China
-// visitors loading the static GitHub Pages build over a slow international link).
-const SightingDetail = lazy(() => import('./components/SightingDetail'));
+// Core browsing routes (atlas, species, photo overlay) are bundled with the
+// entry so a slow GitHub Pages connection never stalls a tiny 3–7 KB lazy chunk.
+// Only the heavy map page and admin-only editors are loaded on demand.
 const RecordModal = lazy(() => import('./components/RecordModal'));
 const AdminLoginModal = lazy(() => import('./components/AdminLoginModal'));
 const HeroSettingsModal = lazy(() => import('./components/HeroSettingsModal'));
-const AtlasPage = lazy(() => import('./pages/AtlasPage'));
-const SpeciesPage = lazy(() => import('./pages/SpeciesPage'));
 const MapPage = lazy(() => import('./pages/MapPage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 interface ToastState {
   id: number;
