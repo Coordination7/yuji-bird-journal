@@ -13,6 +13,8 @@ import { createAuth } from './auth.mjs';
 import { HttpError, normalizeDraft } from './validation.mjs';
 import { SiteSyncer } from './sync.mjs';
 import { registerStudioRoutes } from './studio.mjs';
+import { createGeoService } from './geo.mjs';
+import { createSpeciesOnlineService } from './species-online.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 loadDotenv({ path: join(ROOT, '.env'), quiet: true });
@@ -83,6 +85,8 @@ async function main() {
     branch: process.env.GITHUB_BRANCH || 'main',
   });
   await syncer.init();
+  const geoService = createGeoService({ dataDir: DATA_DIR });
+  const speciesOnline = createSpeciesOnlineService({ dataDir: DATA_DIR });
 
   const adminAuth = await resolveAdminPassword();
   const sessionInfo = resolveSessionSecret();
@@ -119,6 +123,29 @@ async function main() {
   app.get('/api/content', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(await store.getContent());
+  });
+
+  // ---- Online helpers for the desktop editors ------------------------------
+  // Province → city lists (Aliyun DataV, cached) and on-demand bird lookup
+  // (iNaturalist, Aves species only, cached). Used only while editing.
+  app.get('/api/geo/provinces', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await geoService.getProvinces());
+  });
+
+  app.get('/api/geo/cities', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await geoService.getCities(String(req.query.province || '')));
+  });
+
+  app.get('/api/species/online/suggest', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await speciesOnline.suggest(String(req.query.q || '')));
+  });
+
+  app.get('/api/species/online/detail', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await speciesOnline.detail(req.query.taxonId));
   });
 
   // ---- Admin authentication ------------------------------------------------

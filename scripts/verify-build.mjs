@@ -34,6 +34,8 @@ for (const required of [
   'src/pages/MapPage.tsx', 'src/pages/AboutPage.tsx', 'src/lib/router.tsx',
   'src/lib/site.ts', 'public/api/content.json', 'public/uploads/.gitkeep',
   'src/lib/siteConfig.ts', 'src/studio/StudioApp.tsx', 'server/studio.mjs', 'server/sync.mjs',
+  'src/lib/geo.ts', 'src/data/china-cities.json', 'server/geo.mjs', 'server/species-online.mjs',
+  'server/data/china-cities.json', 'scripts/prepare-geo.mjs',
   'desktop/main.cjs', 'desktop/build.mjs', 'desktop/icon.ico',
   '.github/workflows/deploy-pages.yml',
 ]) {

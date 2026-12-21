@@ -1,7 +1,7 @@
 export const BIRD_GROUPS = ['鸣禽', '涉禽', '游禽', '猛禽', '攀禽', '陆禽'] as const;
 export type BirdGroup = (typeof BIRD_GROUPS)[number];
 
-export type IucnCode = 'LC' | 'NT' | 'VU' | 'EN';
+export type IucnCode = 'LC' | 'NT' | 'VU' | 'EN' | 'CR' | 'EW' | 'EX' | 'DD' | 'NE';
 
 export interface BirdSpecies {
   id: string;
@@ -25,6 +25,11 @@ export const IUCN_LABEL: Record<IucnCode, string> = {
   NT: '近危',
   VU: '易危',
   EN: '濒危',
+  CR: '极危',
+  EW: '野外灭绝',
+  EX: '灭绝',
+  DD: '数据缺乏',
+  NE: '未评估',
 };
 
 export const SAMPLE_SPECIES: BirdSpecies[] = [

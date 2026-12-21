@@ -60,6 +60,7 @@ export class JournalStore {
     this.speciesFile = join(this.dataDir, 'custom-species.json');
     this.settingsFile = join(this.dataDir, 'settings.json');
     this.siteFile = join(this.dataDir, 'site.json');
+    this.placesFile = join(this.dataDir, 'places.json');
     this.queue = Promise.resolve();
   }
 
@@ -96,6 +97,13 @@ export class JournalStore {
           if (err.code !== 'EEXIST') throw err;
         });
     }
+    try {
+      await fs.access(this.placesFile);
+    } catch {
+      await fs.writeFile(this.placesFile, '[]\n', { encoding: 'utf8', flag: 'wx' }).catch((err) => {
+        if (err.code !== 'EEXIST') throw err;
+      });
+    }
   }
 
   _serial(task) {
@@ -130,6 +138,63 @@ export class JournalStore {
     } catch (err) {
       if (err && err.code === 'ENOENT') return {};
       throw new Error(`无法读取页面设置: ${err.message}`);
+    }
+  }
+
+  /** Local "place tag" memory used by the location pickers. */
+  async getPlaces() {
+    try {
+      const list = await readJsonList(this.placesFile);
+      return list
+        .filter((item) => item && item.province && item.city && item.site)
+        .sort((a, b) => Number(b.lastUsedAt || 0) - Number(a.lastUsedAt || 0));
+    } catch {
+      return [];
+    }
+  }
+
+  async rememberPlace(location) {
+    return this._serial(async () => {
+      const province = cleanText(location?.province ?? '', 40, '省份');
+      const city = cleanText(location?.city ?? '', 40, '城市');
+      const site = cleanText(location?.site ?? '', 100, '具体地点');
+      if (!province || !city || !site) return null;
+      const places = await readJsonList(this.placesFile).catch(() => []);
+      const now = Date.now();
+      const existing = places.find(
+        (item) =>
+          item.province === province && item.city === city && item.site === site,
+      );
+      const latitude = typeof location.latitude === 'number' && Number.isFinite(location.latitude) ? location.latitude : undefined;
+      const longitude = typeof location.longitude === 'number' && Number.isFinite(location.longitude) ? location.longitude : undefined;
+      const altitude = typeof location.altitude === 'number' && Number.isFinite(location.altitude) ? location.altitude : undefined;
+      if (existing) {
+        existing.uses = Number(existing.uses || 0) + 1;
+        existing.lastUsedAt = now;
+        if (latitude !== undefined && longitude !== undefined) {
+          existing.latitude = latitude;
+          existing.longitude = longitude;
+        }
+        if (altitude !== undefined) existing.altitude = altitude;
+      } else {
+        const entry = { province, city, site, uses: 1, lastUsedAt: now };
+        if (latitude !== undefined && longitude !== undefined) {
+          entry.latitude = latitude;
+          entry.longitude = longitude;
+        }
+        if (altitude !== undefined) entry.altitude = altitude;
+        places.push(entry);
+      }
+      await writeJsonAtomic(this.placesFile, places.slice(-500));
+      return existing || places[places.length - 1];
+    });
+  }
+
+  async _rememberPlaceSafe(location) {
+    try {
+      await this.rememberPlace(location);
+    } catch {
+      // Place-tag memory is a convenience; never fail a photo save over it.
     }
   }
 
@@ -262,7 +327,7 @@ export class JournalStore {
   }
 
   async createSighting(draft, files, meta) {
-    return this._serial(async () => {
+    const record = await this._serial(async () => {
       const prepared = this._prepareImage(files, meta);
       const [sightings, species] = await Promise.all([
         readJsonList(this.sightingsFile),
@@ -292,10 +357,12 @@ export class JournalStore {
       }
       return record;
     });
+    await this._rememberPlaceSafe(record.location);
+    return record;
   }
 
   async updateSighting(id, draft, files, meta) {
-    return this._serial(async () => {
+    const updated = await this._serial(async () => {
       const [sightings, species] = await Promise.all([
         readJsonList(this.sightingsFile),
         readJsonList(this.speciesFile),
@@ -344,6 +411,8 @@ export class JournalStore {
       if (written) await this._removePaths(this._imagePaths(old.image));
       return updated;
     });
+    await this._rememberPlaceSafe(updated.location);
+    return updated;
   }
 
   async deleteSighting(id) {

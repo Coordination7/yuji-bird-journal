@@ -2236,7 +2236,10 @@ img {
 
 .species-badges .iucn-VU,
 .species-badges .iucn-EN,
-.species-badges .iucn-NT {
+.species-badges .iucn-NT,
+.species-badges .iucn-CR,
+.species-badges .iucn-EW,
+.species-badges .iucn-EX {
   border-color: rgba(211, 176, 106, 0.45);
   background: rgba(179, 138, 74, 0.14);
   color: #f1d59d;
@@ -4583,7 +4586,10 @@ img {
 
 .iucn-pill.iucn-VU,
 .iucn-pill.iucn-NT,
-.iucn-pill.iucn-EN {
+.iucn-pill.iucn-EN,
+.iucn-pill.iucn-CR,
+.iucn-pill.iucn-EW,
+.iucn-pill.iucn-EX {
   border-color: rgba(179, 138, 74, 0.4);
   background: rgba(179, 138, 74, 0.1);
   color: #8b6426;
@@ -8959,5 +8965,536 @@ img {
 
   .marquee-track {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   RecordModal — online geography, place tags and online species lookup
+   (inline helper panels, never absolutely positioned over form fields)
+   ========================================================================== */
+.geo-province-source {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.geo-province-source svg {
+  flex-shrink: 0;
+  color: var(--pine-3);
+}
+
+.geo-assist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.geo-city-panel,
+.place-tag-panel {
+  min-width: 0;
+  padding: 11px 12px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 11px;
+  background: rgba(251, 248, 241, 0.64);
+}
+
+.place-tag-panel {
+  border-style: solid;
+  border-color: rgba(24, 58, 49, 0.14);
+  background: rgba(226, 233, 220, 0.36);
+}
+
+.geo-city-panel--loading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.geo-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.geo-panel-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.geo-panel-title > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+
+.geo-panel-title em {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.geo-panel-source {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.geo-city-chips,
+.place-tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.geo-city-chip {
+  appearance: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-light);
+  color: var(--ink-soft);
+  font-family: var(--font-cn-sans);
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.geo-city-chip:hover {
+  border-color: var(--pine-3);
+  background: var(--sage-light);
+  color: var(--ink);
+}
+
+.geo-city-chip.is-active {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--cream);
+}
+
+.place-tag-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid rgba(24, 58, 49, 0.16);
+  border-radius: 8px;
+  background: var(--paper-light);
+  color: var(--ink-soft);
+  font-family: var(--font-cn-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.place-tag-chip > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+
+.place-tag-chip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.place-tag-chip > small {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.place-tag-chip:hover,
+.place-tag-chip.is-active {
+  border-color: var(--pine-3);
+  background: var(--sage-light);
+  color: var(--ink);
+}
+
+.geo-panel-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.geo-panel-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.geo-coords-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.geo-coords-hint > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.geo-coords-hint--auto {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(207, 218, 202, 0.34);
+  color: var(--ink-soft);
+}
+
+.geo-coords-hint--auto > svg {
+  color: var(--pine-3);
+}
+
+/* ---- Online bird candidates inside the species dropdown ----------------- */
+.species-online {
+  margin: 2px 0 6px;
+  padding: 8px 8px 6px;
+  border: 1px solid rgba(24, 58, 49, 0.12);
+  border-radius: 9px;
+  background: rgba(232, 227, 215, 0.42);
+}
+
+.species-online-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: var(--pine);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+
+.species-online-head > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+
+.species-online-loading,
+.species-online-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.species-online-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  padding: 8px 7px;
+  border-radius: 7px;
+  background: rgba(180, 62, 50, 0.07);
+  color: var(--danger);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.species-online-error > svg {
+  flex-shrink: 0;
+}
+
+.species-online-error > span {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.species-online-retry {
+  appearance: none;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid rgba(180, 62, 50, 0.3);
+  border-radius: 999px;
+  background: var(--paper-light);
+  color: var(--danger);
+  font-family: var(--font-cn-sans);
+  font-size: 10px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.species-online-retry:hover {
+  background: #fff5ee;
+}
+
+.species-online-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.species-option-online {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.species-option-online:hover:not(:disabled) {
+  background: rgba(226, 233, 220, 0.8);
+}
+
+.species-option-online:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.species-option-online .species-option-main {
+  flex: 1;
+}
+
+.species-online-foot {
+  margin: 5px 2px 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* ---- Provenance block in the custom species panel ----------------------- */
+.online-species-provenance {
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 11px 12px;
+  border: 1px solid rgba(24, 58, 49, 0.14);
+  border-radius: 11px;
+  background: rgba(251, 248, 241, 0.78);
+}
+
+.online-provenance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  margin-bottom: 4px;
+}
+
+.online-provenance-head > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pine);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.online-provenance-head > strong > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+
+.online-provenance-head > strong > small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.online-requery-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+}
+
+.online-provenance-title {
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.online-provenance-title em {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.online-provenance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.online-provenance-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.online-provenance-meta a:hover {
+  color: var(--ink);
+}
+
+.online-provenance-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  padding: 6px 7px;
+  border-radius: 7px;
+  background: rgba(255, 243, 220, 0.72);
+  color: #7f5a2c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.online-provenance-warning > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.online-provenance-notes {
+  margin: 6px 0 0;
+  padding-left: 15px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.online-provenance-notes li {
+  margin: 1px 0;
+}
+
+/* ---- Optional custom fields --------------------------------------------- */
+.custom-endemic-field {
+  justify-content: flex-end;
+}
+
+.custom-endemic-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 253, 248, 0.8);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.custom-endemic-toggle input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--pine);
+}
+
+@media (max-width: 640px) {
+  .geo-panel-head {
+    align-items: flex-start;
+  }
+
+  .geo-panel-source {
+    width: 100%;
+  }
+
+  .geo-city-chip {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
+  .place-tag-chip {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .species-option-online {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px 8px;
+  }
+
+  .species-option-online .species-option-main {
+    flex-basis: 100%;
+  }
+
+  .species-option-online .species-option-meta {
+    flex-wrap: wrap;
+  }
+
+  .online-species-provenance {
+    padding: 10px;
+  }
+
+  .online-provenance-meta {
+    gap: 4px 8px;
+  }
+
+  .custom-endemic-toggle {
+    width: 100%;
   }
 }

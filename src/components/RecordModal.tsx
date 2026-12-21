@@ -6,6 +6,8 @@ import {
   Check,
   ChevronDown,
   Crosshair,
+  ExternalLink,
+  Globe,
   ImagePlus,
   Info,
   LoaderCircle,
@@ -17,8 +19,21 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { BIRD_GROUPS, type BirdGroup, type BirdSpecies, type IucnCode } from '../data/species';
+import {
+  BIRD_GROUPS,
+  IUCN_LABEL,
+  type BirdGroup,
+  type BirdSpecies,
+  type IucnCode,
+} from '../data/species';
 import { readPhotoExif } from '../lib/exif';
+import {
+  findCity,
+  normalizeCityName,
+  normalizeProvinceName,
+  provinceCities,
+  provinceInfo,
+} from '../lib/geo';
 import {
   cleanTags,
   combineDateTime,
@@ -28,8 +43,25 @@ import {
   isValidLatLng,
 } from '../lib/format';
 import { processImageFile } from '../lib/image';
-import type { PendingPhoto, PhotoMeta, SightingDraft, SightingRecord } from '../lib/types';
+import type {
+  PendingPhoto,
+  PhotoMeta,
+  SightingDraft,
+  SightingLocation,
+  SightingRecord,
+} from '../lib/types';
 import ModalShell from './ModalShell';
+
+export interface PlaceSuggestion {
+  province: string;
+  city: string;
+  site: string;
+  latitude?: number;
+  longitude?: number;
+  altitude?: number;
+  uses?: number;
+  lastUsedAt?: number;
+}
 
 interface RecordModalProps {
   editing: SightingRecord | null;
@@ -40,6 +72,155 @@ interface RecordModalProps {
   onClose: () => void;
   onSubmit: (draft: SightingDraft, editing: SightingRecord | null) => Promise<SightingRecord>;
   onSaved: (record: SightingRecord) => void;
+  /** Known locations (all visible records) merged with the server's place memory. */
+  placeSuggestions?: Array<{
+    province: string;
+    city: string;
+    site: string;
+    latitude?: number;
+    longitude?: number;
+    altitude?: number;
+  }>;
+}
+
+interface GeoProvinceOption {
+  name: string;
+  fullName?: string;
+}
+
+interface GeoCityOption {
+  name: string;
+  fullName?: string;
+  adcode?: string;
+  center?: [number, number];
+}
+
+interface OnlineCandidate {
+  taxonId: number;
+  name: string;
+  englishName?: string;
+  latinName?: string;
+  observations?: number;
+  rank?: string;
+}
+
+interface OnlineBirdPayload {
+  name?: string;
+  englishName?: string;
+  latinName?: string;
+  group?: string;
+  order?: string;
+  family?: string;
+  residency?: string;
+  iucn?: string;
+  protection?: string;
+  endemic?: boolean;
+  length?: string;
+  habitat?: string;
+  description?: string;
+}
+
+interface OnlineProvenance {
+  provider?: string;
+  url?: string;
+  retrievedAt?: string;
+  wikipediaUrl?: string;
+  iucnAuthority?: string;
+  iucnCode?: string;
+  observations?: number;
+  commonNameSource?: string;
+  notes?: string[];
+}
+
+interface OnlineSpeciesInfo {
+  taxonId: number;
+  bird: OnlineBirdPayload;
+  provenance: OnlineProvenance;
+  sourceUrl?: string;
+  cached?: boolean;
+}
+
+const IUCN_CODES_ALL: IucnCode[] = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE'];
+
+const INITIAL_CUSTOM = {
+  name: '',
+  englishName: '',
+  latinName: '',
+  group: '鸣禽' as BirdGroup,
+  order: '',
+  family: '',
+  residency: '留鸟',
+  protection: '',
+  iucn: 'LC' as IucnCode,
+  endemic: false,
+  length: '',
+  habitat: '',
+  description: '',
+};
+
+function placeKey(place: PlaceSuggestion): string {
+  return `${normalizeProvinceName(place.province)}|${normalizeCityName(place.city)}|${place.site.trim()}`;
+}
+
+function mergePlaces(
+  propPlaces: PlaceSuggestion[] | undefined,
+  serverPlaces: PlaceSuggestion[],
+): PlaceSuggestion[] {
+  const merged = new Map<string, PlaceSuggestion>();
+  const add = (raw: PlaceSuggestion | null | undefined) => {
+    if (!raw || !raw.province || !raw.city || !raw.site || !raw.site.trim()) return;
+    const key = placeKey(raw);
+    const incoming: PlaceSuggestion = { ...raw, site: raw.site.trim() };
+    const prev = merged.get(key);
+    if (!prev) {
+      merged.set(key, incoming);
+      return;
+    }
+    const uses = Math.max(prev.uses ?? 0, incoming.uses ?? 0);
+    const lastUsedAt = Math.max(prev.lastUsedAt ?? 0, incoming.lastUsedAt ?? 0);
+    merged.set(key, {
+      ...prev,
+      ...incoming,
+      latitude: incoming.latitude ?? prev.latitude,
+      longitude: incoming.longitude ?? prev.longitude,
+      altitude: incoming.altitude ?? prev.altitude,
+      uses: uses || undefined,
+      lastUsedAt: lastUsedAt || undefined,
+    });
+  };
+  for (const place of propPlaces ?? []) add(place);
+  for (const place of serverPlaces) add(place);
+  return [...merged.values()];
+}
+
+function normalizePlaceText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\s·•・,，.。、/\\()（）\-_—:：;；'"“”‘’]+/g, '');
+}
+
+function isSubsequence(needle: string, haystack: string): boolean {
+  if (!needle) return true;
+  let index = 0;
+  for (const char of haystack) {
+    if (char === needle[index]) index += 1;
+    if (index >= needle.length) return true;
+  }
+  return index >= needle.length;
+}
+
+/** 0 = no match; higher = more relevant. Used for inline place-tag filtering. */
+function placeMatchScore(siteName: string, rawQuery: string): number {
+  const query = normalizePlaceText(rawQuery);
+  if (!query) return 1;
+  const siteText = normalizePlaceText(siteName);
+  if (!siteText) return 0;
+  if (siteText === query) return 5;
+  if (siteText.startsWith(query)) return 4;
+  if (siteText.includes(query)) return 3;
+  if (query.includes(siteText)) return 2;
+  if (isSubsequence(query, siteText)) return 1;
+  return 0;
 }
 
 const PROVINCES = [
@@ -110,6 +291,7 @@ export default function RecordModal({
   onClose,
   onSubmit,
   onSaved,
+  placeSuggestions,
 }: RecordModalProps) {
   const initialBird = allSpecies.find((s) => s.id === (editing?.speciesId ?? initialSpeciesId));
   const now = useMemo(localNow, []);
@@ -139,18 +321,7 @@ export default function RecordModal({
   const [speciesOpen, setSpeciesOpen] = useState(false);
   const [customMode, setCustomMode] = useState(false);
   const [storyOpen, setStoryOpen] = useState(Boolean(editing?.note));
-  const [custom, setCustom] = useState({
-    name: '',
-    englishName: '',
-    latinName: '',
-    group: '鸣禽' as BirdGroup,
-    residency: '留鸟',
-    protection: '',
-    iucn: 'LC' as IucnCode,
-    length: '',
-    habitat: '',
-    description: '',
-  });
+  const [custom, setCustom] = useState(() => ({ ...INITIAL_CUSTOM }));
 
   const [note, setNote] = useState(editing?.note ?? '');
   const [dateDate, setDateDate] = useState(editing ? formatInputDate(editing.date) : now.date);
@@ -171,6 +342,37 @@ export default function RecordModal({
   const [gpsFromExif, setGpsFromExif] = useState(false);
   const [sensitive, setSensitive] = useState(editing?.location.sensitive ?? false);
   const [tagsInput, setTagsInput] = useState(editing?.tags.join('、') ?? '');
+
+  /* ---- Online geography / place tags / online species lookup -------------- */
+  const [geoProvinces, setGeoProvinces] = useState<GeoProvinceOption[]>(() =>
+    PROVINCES.map((name) => ({ name })),
+  );
+  const [provinceSource, setProvinceSource] = useState<
+    'online' | 'cache' | 'bundled' | 'local' | null
+  >(null);
+  const [cityOptions, setCityOptions] = useState<GeoCityOption[]>([]);
+  const [citySource, setCitySource] = useState<'online' | 'cache' | 'bundled' | 'local' | ''>('');
+  const [cityNotice, setCityNotice] = useState('');
+  const [cityProvinceLabel, setCityProvinceLabel] = useState('');
+  const [cityLoadedFor, setCityLoadedFor] = useState('');
+  const [cityLoading, setCityLoading] = useState(false);
+  const [autoCoords, setAutoCoords] = useState<{ latitude: string; longitude: string } | null>(
+    null,
+  );
+  const [serverPlaces, setServerPlaces] = useState<PlaceSuggestion[]>([]);
+  const [onlineQuery, setOnlineQuery] = useState('');
+  const [onlineStatus, setOnlineStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [onlineCandidates, setOnlineCandidates] = useState<OnlineCandidate[]>([]);
+  const [onlineError, setOnlineError] = useState('');
+  const [onlineRetryKey, setOnlineRetryKey] = useState(0);
+  const [onlineDetailId, setOnlineDetailId] = useState<number | null>(null);
+  const [onlineDetailLoading, setOnlineDetailLoading] = useState(false);
+  const [onlineDetailError, setOnlineDetailError] = useState('');
+  const [onlineInfo, setOnlineInfo] = useState<OnlineSpeciesInfo | null>(null);
+  const onlineDetailSeqRef = useRef(0);
+  const onlineDetailAbortRef = useRef<AbortController | null>(null);
+  const speciesQueryRef = useRef(speciesQuery);
+  speciesQueryRef.current = speciesQuery;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState('');
@@ -200,6 +402,99 @@ export default function RecordModal({
       .slice(0, 12);
   }, [allSpecies, speciesQuery]);
 
+  /* ---- Derived location / tag / online state ------------------------------ */
+  const provinceNorm = normalizeProvinceName(province);
+  const cityOptionsForCurrent = useMemo(
+    () => (provinceNorm && cityLoadedFor === provinceNorm ? cityOptions : []),
+    [provinceNorm, cityLoadedFor, cityOptions],
+  );
+  const cityFilterText = city.trim();
+  const visibleCities = useMemo(() => {
+    if (!cityOptionsForCurrent.length) return [];
+    if (!cityFilterText) return cityOptionsForCurrent;
+    const raw = cityFilterText.toLowerCase();
+    const normalized = normalizeCityName(cityFilterText).toLowerCase();
+    return cityOptionsForCurrent.filter((item) => {
+      const name = item.name.toLowerCase();
+      const full = (item.fullName || '').toLowerCase();
+      if (name.includes(raw) || full.includes(raw)) return true;
+      return Boolean(
+        normalized &&
+          (normalizeCityName(item.name).toLowerCase().includes(normalized) ||
+            normalizeCityName(item.fullName || item.name)
+              .toLowerCase()
+              .includes(normalized)),
+      );
+    });
+  }, [cityOptionsForCurrent, cityFilterText]);
+  const localCity = useMemo(() => findCity(province, city), [province, city]);
+  const matchedCity = useMemo(() => {
+    if (!city.trim()) return undefined;
+    const raw = city.trim();
+    const normalized = normalizeCityName(raw);
+    return cityOptionsForCurrent.find(
+      (item) =>
+        item.name === raw ||
+        (item.fullName && item.fullName === raw) ||
+        normalizeCityName(item.name) === normalized ||
+        (item.fullName && normalizeCityName(item.fullName) === normalized),
+    );
+  }, [city, cityOptionsForCurrent]);
+  const cityRecognized = Boolean(city.trim() && (matchedCity || localCity));
+
+  const allPlaces = useMemo(
+    () => mergePlaces(placeSuggestions, serverPlaces),
+    [placeSuggestions, serverPlaces],
+  );
+  const cityTagPlaces = useMemo(() => {
+    if (!provinceNorm || !city.trim() || !cityRecognized) return [];
+    const cityNorm = normalizeCityName(city);
+    return allPlaces
+      .filter(
+        (place) =>
+          normalizeProvinceName(place.province) === provinceNorm &&
+          normalizeCityName(place.city) === cityNorm,
+      )
+      .sort(
+        (a, b) =>
+          (b.uses ?? 0) - (a.uses ?? 0) ||
+          (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0) ||
+          a.site.localeCompare(b.site, 'zh-CN'),
+      );
+  }, [allPlaces, provinceNorm, city, cityRecognized]);
+  const siteTrimmed = site.trim();
+  const visiblePlaceTags = useMemo(() => {
+    if (!siteTrimmed) return cityTagPlaces;
+    return cityTagPlaces
+      .map((place) => ({ place, score: placeMatchScore(place.site, siteTrimmed) }))
+      .filter((entry) => entry.score > 0)
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          (b.place.uses ?? 0) - (a.place.uses ?? 0) ||
+          (b.place.lastUsedAt ?? 0) - (a.place.lastUsedAt ?? 0) ||
+          a.place.site.localeCompare(b.place.site, 'zh-CN'),
+      )
+      .slice(0, 10)
+      .map((entry) => entry.place);
+  }, [cityTagPlaces, siteTrimmed]);
+
+  const hasAnyCoords = latitude.trim() !== '' || longitude.trim() !== '';
+  const coordsAreAuto =
+    autoCoords !== null &&
+    latitude.trim() === autoCoords.latitude &&
+    longitude.trim() === autoCoords.longitude;
+  const speciesQueryTrimmed = speciesQuery.trim();
+  const shouldSuggestSpecies =
+    speciesOpen &&
+    !customMode &&
+    speciesQueryTrimmed.length >= 2 &&
+    filteredSpecies.length === 0;
+  const onlineIucnLabel =
+    onlineInfo?.bird.iucn && (IUCN_CODES_ALL as string[]).includes(onlineInfo.bird.iucn)
+      ? IUCN_LABEL[onlineInfo.bird.iucn as IucnCode]
+      : '';
+
   useEffect(() => {
     currentPreviewRef.current = photo?.previewUrl ?? null;
   }, [photo]);
@@ -220,6 +515,273 @@ export default function RecordModal({
     document.addEventListener('pointerdown', handlePointer);
     return () => document.removeEventListener('pointerdown', handlePointer);
   }, [speciesOpen]);
+
+  /* ---- Online province list (fallback: bundled PROVINCES) ----------------- */
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/geo/provinces', {
+          signal: controller.signal,
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (cancelled || !data || data.ok === false || !Array.isArray(data.provinces)) return;
+        const list: GeoProvinceOption[] = data.provinces
+          .map((item: unknown) => {
+            const raw = item as { name?: unknown; fullName?: unknown };
+            return {
+              name: typeof raw.name === 'string' ? raw.name : '',
+              fullName: typeof raw.fullName === 'string' ? raw.fullName : undefined,
+            };
+          })
+          .filter((item: GeoProvinceOption) => item.name);
+        if (!list.length) return;
+        setGeoProvinces(list);
+        const source = data.source;
+        setProvinceSource(
+          source === 'online' || source === 'cache' || source === 'bundled' ? source : 'online',
+        );
+      } catch {
+        // Offline / no Studio API: keep the bundled province list (PROVINCES).
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  /* ---- Place memory (progressive enhancement) ----------------------------- */
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/studio/places', {
+          signal: controller.signal,
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (cancelled || !data || !Array.isArray(data.places)) return;
+        setServerPlaces(data.places as PlaceSuggestion[]);
+      } catch {
+        // Place memory is optional; the modal works without it (or on static hosting).
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  /* ---- Province → city list (online, debounce 350ms, local fallback) ------ */
+  useEffect(() => {
+    const rawProvince = province.trim();
+    const norm = normalizeProvinceName(rawProvince);
+    if (rawProvince.length < 2 || !norm) {
+      setCityOptions([]);
+      setCitySource('');
+      setCityNotice('');
+      setCityProvinceLabel('');
+      setCityLoadedFor('');
+      setCityLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    setCityLoading(true);
+    const timer = window.setTimeout(async () => {
+      const fallbackCities = (): GeoCityOption[] =>
+        provinceCities(rawProvince).map((item) => ({
+          name: item.name,
+          fullName: item.fullName,
+          adcode: item.adcode,
+          center: item.center,
+        }));
+      try {
+        const res = await fetch(`/api/geo/cities?province=${encodeURIComponent(rawProvince)}`, {
+          signal: controller.signal,
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (data && data.ok !== false && Array.isArray(data.cities) && data.cities.length > 0) {
+          const list: GeoCityOption[] = data.cities
+            .map((item: unknown) => {
+              const raw = item as {
+                name?: unknown;
+                fullName?: unknown;
+                adcode?: unknown;
+                center?: unknown;
+              };
+              const center =
+                Array.isArray(raw.center) &&
+                raw.center.length >= 2 &&
+                typeof raw.center[0] === 'number' &&
+                typeof raw.center[1] === 'number'
+                  ? ([raw.center[0], raw.center[1]] as [number, number])
+                  : undefined;
+              return {
+                name: typeof raw.name === 'string' ? raw.name : '',
+                fullName: typeof raw.fullName === 'string' ? raw.fullName : undefined,
+                adcode: typeof raw.adcode === 'string' ? raw.adcode : undefined,
+                center,
+              };
+            })
+            .filter((item: GeoCityOption) => item.name);
+          if (!list.length) throw new Error('empty city list');
+          setCityOptions(list);
+          const src = data.source;
+          setCitySource(
+            src === 'online' || src === 'cache' || src === 'bundled' ? src : 'online',
+          );
+          setCityNotice(typeof data.warning === 'string' ? data.warning : '');
+          setCityProvinceLabel(
+            (typeof data.province?.fullName === 'string' && data.province.fullName) ||
+              (typeof data.province?.name === 'string' && data.province.name) ||
+              rawProvince,
+          );
+          setCityLoadedFor(norm);
+          return;
+        }
+        const fallback = fallbackCities();
+        setCityOptions(fallback);
+        setCitySource('local');
+        setCityNotice(
+          data && data.ok === false && typeof data.error === 'string'
+            ? `联网获取失败，已使用本地行政区划（${data.error}）`
+            : '联网获取失败，已使用本地行政区划',
+        );
+        setCityProvinceLabel(provinceInfo(rawProvince)?.fullName || rawProvince);
+        setCityLoadedFor(fallback.length ? norm : '');
+      } catch (error) {
+        if (cancelled || (error instanceof DOMException && error.name === 'AbortError')) return;
+        const fallback = fallbackCities();
+        setCityOptions(fallback);
+        setCitySource('local');
+        setCityNotice('联网获取失败，已使用本地行政区划');
+        setCityProvinceLabel(provinceInfo(rawProvince)?.fullName || rawProvince);
+        setCityLoadedFor(fallback.length ? norm : '');
+      } finally {
+        if (!cancelled) setCityLoading(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [province]);
+
+  /* ---- Auto reference coordinates ----------------------------------------- *
+   * Only fill when both lat/lng are empty or still hold our own previous
+   * reference values. EXIF GPS and manual coordinates are never overwritten.
+   * ------------------------------------------------------------------------- */
+  useEffect(() => {
+    const q = city.trim();
+    const qNorm = normalizeCityName(q);
+    const optionCenter = q
+      ? cityOptionsForCurrent.find(
+          (item) =>
+            item.name === q ||
+            (item.fullName && item.fullName === q) ||
+            normalizeCityName(item.name) === qNorm ||
+            (item.fullName && normalizeCityName(item.fullName) === qNorm),
+        )?.center
+      : undefined;
+    const center = optionCenter ?? (q ? findCity(province, q)?.center : undefined);
+    const latNow = latitude.trim();
+    const lngNow = longitude.trim();
+    const autoCurrent =
+      autoCoords !== null && latNow === autoCoords.latitude && lngNow === autoCoords.longitude;
+    if (!center) {
+      // Reference coords from a previous city must not linger after the city
+      // is cleared / no longer recognised. Manual or EXIF coords are untouched.
+      if (autoCurrent) {
+        setLatitude('');
+        setLongitude('');
+        setAutoCoords(null);
+      }
+      return;
+    }
+    if (!((latNow === '' && lngNow === '') || autoCurrent)) return;
+    const nextLatitude = center[1].toFixed(5);
+    const nextLongitude = center[0].toFixed(5);
+    if (autoCurrent && latNow === nextLatitude && lngNow === nextLongitude) return;
+    setLatitude(nextLatitude);
+    setLongitude(nextLongitude);
+    setAutoCoords({ latitude: nextLatitude, longitude: nextLongitude });
+    setGpsFromExif(false);
+    clearError('coords');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city, province, cityOptionsForCurrent]);
+
+  /* ---- Online bird suggestions (only when local catalogue has no match) --- */
+  useEffect(() => {
+    onlineDetailSeqRef.current += 1;
+    setOnlineDetailLoading(false);
+    setOnlineDetailError('');
+    setOnlineDetailId(null);
+    if (!shouldSuggestSpecies) {
+      setOnlineStatus('idle');
+      setOnlineCandidates([]);
+      setOnlineError('');
+      setOnlineQuery('');
+      return;
+    }
+    const q = speciesQueryTrimmed;
+    setOnlineStatus('loading');
+    setOnlineCandidates([]);
+    setOnlineError('');
+    setOnlineQuery(q);
+    const controller = new AbortController();
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/species/online/suggest?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (data && data.ok === true && Array.isArray(data.candidates)) {
+          setOnlineCandidates(data.candidates as OnlineCandidate[]);
+          setOnlineStatus('done');
+        } else {
+          setOnlineCandidates([]);
+          setOnlineError(
+            (data && typeof data.error === 'string' && data.error) || '联网查询失败，请稍后重试',
+          );
+          setOnlineStatus('error');
+        }
+      } catch (error) {
+        if (cancelled || (error instanceof DOMException && error.name === 'AbortError')) return;
+        setOnlineCandidates([]);
+        setOnlineError('联网查询失败，请检查网络后重试');
+        setOnlineStatus('error');
+      }
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [shouldSuggestSpecies, speciesQueryTrimmed, onlineRetryKey]);
+
+  useEffect(() => {
+    return () => {
+      onlineDetailSeqRef.current += 1;
+      onlineDetailAbortRef.current?.abort();
+    };
+  }, []);
 
   const clearError = (key: string) => {
     setErrors((prev) => {
@@ -277,6 +839,7 @@ export default function RecordModal({
         if (parsed.latitude != null && parsed.longitude != null) {
           setLatitude(parsed.latitude.toFixed(5));
           setLongitude(parsed.longitude.toFixed(5));
+          setAutoCoords(null);
           setGpsFromExif(true);
           if (parsed.altitude != null) setAltitude(String(Math.round(parsed.altitude)));
           clearError('coords');
@@ -309,15 +872,186 @@ export default function RecordModal({
     setSpeciesQuery(bird.name);
     setSpeciesOpen(false);
     setCustomMode(false);
+    setOnlineInfo(null);
+    setOnlineDetailError('');
+    onlineDetailSeqRef.current += 1;
     clearError('species');
   };
 
   const enterCustomMode = (suggestedName = '') => {
-    setCustom((prev) => ({ ...prev, name: suggestedName.trim() }));
+    setCustom({ ...INITIAL_CUSTOM, name: suggestedName.trim() });
+    setOnlineInfo(null);
+    setOnlineDetailError('');
+    onlineDetailSeqRef.current += 1;
     setCustomMode(true);
     setSpeciesOpen(false);
     setSpeciesId('');
     clearError('species');
+  };
+
+  const resetCustomDraft = (name = '') => {
+    setCustom({ ...INITIAL_CUSTOM, name: name.trim() });
+  };
+
+  /** Leave the custom/online panel and go back to the catalogue picker (or requery online). */
+  const handleBackToPicker = () => {
+    const wasOnline = onlineInfo !== null;
+    const restoreQuery = wasOnline
+      ? onlineQuery || onlineInfo?.bird.name || ''
+      : (initialBird?.name ?? '');
+    onlineDetailSeqRef.current += 1;
+    onlineDetailAbortRef.current?.abort();
+    setCustomMode(false);
+    setOnlineInfo(null);
+    setOnlineDetailError('');
+    setOnlineDetailLoading(false);
+    setOnlineDetailId(null);
+    setSpeciesId(wasOnline ? '' : (initialBird?.id ?? ''));
+    setSpeciesQuery(restoreQuery);
+    if (wasOnline) {
+      resetCustomDraft();
+      setSpeciesOpen(true);
+    }
+    clearError('species');
+  };
+
+  const applyCityChip = (item: GeoCityOption) => {
+    // Auto reference coords are filled by the city→center effect once the value
+    // is an exact match; it never overwrites EXIF GPS or manual coordinates.
+    setCity(item.name);
+    clearError('city');
+  };
+
+  const applyPlaceTag = (place: PlaceSuggestion) => {
+    setSite(place.site);
+    clearError('site');
+    const latNow = latitude.trim();
+    const lngNow = longitude.trim();
+    const autoCurrent =
+      autoCoords !== null && latNow === autoCoords.latitude && lngNow === autoCoords.longitude;
+    if ((latNow === '' && lngNow === '') || autoCurrent) {
+      if (
+        typeof place.latitude === 'number' &&
+        Number.isFinite(place.latitude) &&
+        typeof place.longitude === 'number' &&
+        Number.isFinite(place.longitude)
+      ) {
+        const nextLatitude = place.latitude.toFixed(5);
+        const nextLongitude = place.longitude.toFixed(5);
+        setLatitude(nextLatitude);
+        setLongitude(nextLongitude);
+        setAutoCoords({ latitude: nextLatitude, longitude: nextLongitude });
+        setGpsFromExif(false);
+        clearError('coords');
+      }
+    }
+    if (
+      altitude.trim() === '' &&
+      typeof place.altitude === 'number' &&
+      Number.isFinite(place.altitude)
+    ) {
+      setAltitude(String(place.altitude));
+    }
+  };
+
+  const chooseOnlineCandidate = async (candidate: OnlineCandidate) => {
+    if (onlineDetailLoading) return;
+    const qAtClick = speciesQueryRef.current.trim();
+    onlineDetailAbortRef.current?.abort();
+    const controller = new AbortController();
+    onlineDetailAbortRef.current = controller;
+    const seq = ++onlineDetailSeqRef.current;
+    setOnlineDetailId(candidate.taxonId);
+    setOnlineDetailError('');
+    setOnlineDetailLoading(true);
+    try {
+      const res = await fetch(`/api/species/online/detail?taxonId=${candidate.taxonId}`, {
+        signal: controller.signal,
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => null);
+      if (seq !== onlineDetailSeqRef.current) return;
+      if (!res.ok || !data || data.ok === false || !data.bird) {
+        setOnlineDetailError(
+          (data && typeof data.error === 'string' && data.error) ||
+            '未能获取该鸟种的详细资料，请稍后重试',
+        );
+        return;
+      }
+      if (speciesQueryRef.current.trim() !== qAtClick) return;
+      const bird = data.bird as OnlineBirdPayload;
+      const provenance = (data.provenance || {}) as OnlineProvenance;
+      const iucnRaw = typeof bird.iucn === 'string' ? bird.iucn : '';
+      const groupRaw = typeof bird.group === 'string' ? bird.group : '';
+      const group = (BIRD_GROUPS as readonly string[]).includes(groupRaw)
+        ? (groupRaw as BirdGroup)
+        : '鸣禽';
+      const iucn = (IUCN_CODES_ALL as string[]).includes(iucnRaw)
+        ? (iucnRaw as IucnCode)
+        : 'NE';
+      setCustom({
+        name: (bird.name || candidate.name || '').trim(),
+        englishName: (bird.englishName || candidate.englishName || '').trim(),
+        latinName: (bird.latinName || candidate.latinName || '').trim(),
+        group,
+        order: (bird.order || '').trim(),
+        family: (bird.family || '').trim(),
+        residency: (bird.residency || '待核实').trim() || '待核实',
+        protection: (bird.protection || '').trim(),
+        iucn,
+        endemic: Boolean(bird.endemic),
+        length: (bird.length || '—').trim() || '—',
+        habitat: (bird.habitat || '—').trim() || '—',
+        description: (bird.description || '').trim(),
+      });
+      setOnlineInfo({
+        taxonId: candidate.taxonId,
+        bird,
+        provenance,
+        sourceUrl: typeof data.sourceUrl === 'string' ? data.sourceUrl : provenance.url,
+        cached: Boolean(data.cached),
+      });
+      setCustomMode(true);
+      setSpeciesOpen(false);
+      setSpeciesId('');
+      setOnlineDetailError('');
+      clearError('species');
+    } catch (error) {
+      if (seq !== onlineDetailSeqRef.current) return;
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setOnlineDetailError('联网获取鸟种资料失败，请检查网络后重试');
+    } finally {
+      if (seq === onlineDetailSeqRef.current) {
+        setOnlineDetailLoading(false);
+      }
+    }
+  };
+
+  const retryOnlineDetail = () => {
+    const candidate = onlineCandidates.find((item) => item.taxonId === onlineDetailId);
+    if (candidate) void chooseOnlineCandidate(candidate);
+  };
+
+  /** Best-effort: remember this location after every successful save (remote or sample override). */
+  const rememberPlace = async (location: SightingLocation) => {
+    try {
+      const res = await fetch('/api/studio/places', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ location }),
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.places)) {
+        setServerPlaces(data.places as PlaceSuggestion[]);
+      } else {
+        setServerPlaces((prev) => mergePlaces(prev, [location as PlaceSuggestion]));
+      }
+    } catch {
+      // Place memory is a nice-to-have; never fail a saved record because of it.
+    }
   };
 
   const setExifField = (key: keyof PhotoMeta, value: string) => {
@@ -407,11 +1141,12 @@ export default function RecordModal({
         englishName: custom.englishName.trim() || '—',
         latinName: custom.latinName.trim() || '—',
         group: custom.group,
-        order: '—',
-        family: '—',
+        order: custom.order.trim() || '—',
+        family: custom.family.trim() || '—',
         residency: custom.residency,
         iucn: custom.iucn,
         protection: custom.protection || undefined,
+        endemic: custom.endemic,
         length: custom.length.trim() || '—',
         habitat: custom.habitat.trim() || '—',
         description: custom.description.trim() || '这是一位新朋友，还没有写下更多介绍。',
@@ -449,6 +1184,8 @@ export default function RecordModal({
     setSaveError('');
     try {
       const saved = await onSubmit(draft, editing);
+      // Best-effort place memory; the server also records remote saves itself.
+      await rememberPlace(draft.location);
       onSaved(saved);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : '保存失败，请稍后再试');
@@ -831,6 +1568,96 @@ export default function RecordModal({
                               图鉴中还没有找到“{speciesQuery}”
                             </div>
                           )}
+                          {shouldSuggestSpecies ? (
+                            <div className="species-online" aria-live="polite">
+                              <div className="species-online-head">
+                                <Globe size={13} aria-hidden="true" />
+                                <span>从网络获取 · iNaturalist（本地图鉴未收录）</span>
+                              </div>
+                              {onlineQuery === speciesQueryTrimmed &&
+                              onlineStatus === 'done' ? (
+                                onlineCandidates.length > 0 ? (
+                                  <div className="species-online-candidates">
+                                    {onlineCandidates.map((candidate) => (
+                                      <button
+                                        key={candidate.taxonId}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={false}
+                                        className="species-option-online"
+                                        disabled={onlineDetailLoading}
+                                        onClick={() => void chooseOnlineCandidate(candidate)}
+                                      >
+                                        <span className="species-option-main">
+                                          <strong>{candidate.name}</strong>
+                                          <small>
+                                            {candidate.englishName || '—'} ·{' '}
+                                            <em>{candidate.latinName || '—'}</em>
+                                          </small>
+                                        </span>
+                                        <span className="species-option-meta">
+                                          <span>iNaturalist</span>
+                                          {typeof candidate.observations === 'number' ? (
+                                            <small>
+                                              {candidate.observations.toLocaleString('zh-CN')} 次观测
+                                            </small>
+                                          ) : null}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="species-online-empty">
+                                    网络也没有找到匹配的鸟类物种；可以换个名称，或手动新建。
+                                  </div>
+                                )
+                              ) : onlineQuery === speciesQueryTrimmed &&
+                                onlineStatus === 'error' ? (
+                                <div className="species-online-error" role="alert">
+                                  <AlertCircle size={14} aria-hidden="true" />
+                                  <span>{onlineError || '联网查询失败，请稍后重试'}</span>
+                                  <button
+                                    type="button"
+                                    className="species-online-retry"
+                                    onClick={() => setOnlineRetryKey((key) => key + 1)}
+                                  >
+                                    <RefreshCw size={12} aria-hidden="true" />
+                                    重试
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="species-online-loading" role="status">
+                                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                                  正在从 iNaturalist 查询鸟类资料…
+                                </div>
+                              )}
+                              {onlineDetailLoading ? (
+                                <div className="species-online-loading" role="status">
+                                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                                  正在获取鸟种详细资料并填入表单…
+                                </div>
+                              ) : null}
+                              {onlineDetailError ? (
+                                <div className="species-online-error" role="alert">
+                                  <AlertCircle size={14} aria-hidden="true" />
+                                  <span>{onlineDetailError}</span>
+                                  {onlineDetailId != null ? (
+                                    <button
+                                      type="button"
+                                      className="species-online-retry"
+                                      onClick={retryOnlineDetail}
+                                    >
+                                      <RefreshCw size={12} aria-hidden="true" />
+                                      重试
+                                    </button>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                              <p className="species-online-foot">
+                                只查询鸟纲物种；资料来自 iNaturalist / IUCN Red List，保存前请核对。
+                              </p>
+                            </div>
+                          ) : null}
                           <button
                             type="button"
                             className="species-option-custom"
@@ -875,15 +1702,93 @@ export default function RecordModal({
                     <button
                       type="button"
                       className="text-btn"
-                      onClick={() => {
-                        setCustomMode(false);
-                        setSpeciesQuery(initialBird?.name ?? '');
-                        setSpeciesId(initialBird?.id ?? '');
-                      }}
+                      onClick={handleBackToPicker}
                     >
                       返回从图鉴选择
                     </button>
                   </div>
+                  {onlineInfo ? (
+                    <div className="online-species-provenance" role="note">
+                      <div className="online-provenance-head">
+                        <strong>
+                          <Globe size={14} aria-hidden="true" />
+                          已从 iNaturalist 自动填入
+                          {onlineInfo.cached ? <small>（缓存）</small> : null}
+                        </strong>
+                        <button
+                          type="button"
+                          className="text-btn online-requery-btn"
+                          onClick={handleBackToPicker}
+                        >
+                          <RefreshCw size={12} aria-hidden="true" />
+                          重新联网查询
+                        </button>
+                      </div>
+                      <p className="online-provenance-title">
+                        {onlineInfo.bird.name}
+                        {onlineInfo.bird.englishName ? ` · ${onlineInfo.bird.englishName}` : ''}
+                        {onlineInfo.bird.latinName ? (
+                          <>
+                            {' '}
+                            · <em>{onlineInfo.bird.latinName}</em>
+                          </>
+                        ) : null}
+                      </p>
+                      <p className="online-provenance-meta">
+                        <a
+                          href={
+                            onlineInfo.sourceUrl ||
+                            onlineInfo.provenance.url ||
+                            `https://www.inaturalist.org/taxa/${onlineInfo.taxonId}`
+                          }
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        >
+                          来源：iNaturalist 物种页
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                        {onlineInfo.provenance.wikipediaUrl ? (
+                          <a
+                            href={onlineInfo.provenance.wikipediaUrl}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                          >
+                            维基百科
+                            <ExternalLink size={11} aria-hidden="true" />
+                          </a>
+                        ) : null}
+                        <span>
+                          IUCN：{onlineInfo.bird.iucn || 'NE'}
+                          {onlineIucnLabel ? ` · ${onlineIucnLabel}` : ''}
+                          {onlineInfo.provenance.iucnAuthority
+                            ? `（${onlineInfo.provenance.iucnAuthority}）`
+                            : ''}
+                        </span>
+                        {typeof onlineInfo.provenance.observations === 'number' ? (
+                          <span>
+                            iNaturalist 观测{' '}
+                            {onlineInfo.provenance.observations.toLocaleString('zh-CN')} 次
+                          </span>
+                        ) : null}
+                        {onlineInfo.provenance.retrievedAt ? (
+                          <span>抓取时间：{onlineInfo.provenance.retrievedAt.slice(0, 10)}</span>
+                        ) : null}
+                      </p>
+                      <p className="online-provenance-warning">
+                        <AlertCircle size={13} aria-hidden="true" />
+                        居留型、保护级别、体长与栖息地未被该来源完整提供，已保留为“待核实”/
+                        “—”，请核对后补全；分类与 IUCN 等级来自 iNaturalist / IUCN Red List。
+                        保存后会写入图鉴，并随照片一并同步到网页端。
+                      </p>
+                      {onlineInfo.provenance.notes && onlineInfo.provenance.notes.length > 0 ? (
+                        <ul className="online-provenance-notes">
+                          {onlineInfo.provenance.notes.map((note, index) => (
+                            <li key={index}>{note}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="form-grid form-grid--three">
                     <div className={`form-field${errors.species ? ' has-error' : ''}`}>
                       <label htmlFor="custom-name">
@@ -964,7 +1869,51 @@ export default function RecordModal({
                         <option value="国家一级">国家一级</option>
                         <option value="国家二级">国家二级</option>
                         <option value="三有保护动物">三有保护动物</option>
+                        {custom.protection &&
+                        !['国家一级', '国家二级', '三有保护动物'].includes(custom.protection) ? (
+                          <option value={custom.protection}>{custom.protection}</option>
+                        ) : null}
                       </select>
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="custom-iucn">IUCN 等级</label>
+                      <select
+                        id="custom-iucn"
+                        value={custom.iucn}
+                        onChange={(event) =>
+                          setCustom((prev) => ({ ...prev, iucn: event.target.value as IucnCode }))
+                        }
+                      >
+                        {IUCN_CODES_ALL.map((code) => (
+                          <option key={code} value={code}>
+                            {code} · {IUCN_LABEL[code]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="custom-order">目</label>
+                      <input
+                        id="custom-order"
+                        type="text"
+                        value={custom.order}
+                        onChange={(event) =>
+                          setCustom((prev) => ({ ...prev, order: event.target.value }))
+                        }
+                        placeholder="例如：佛法僧目"
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="custom-family">科</label>
+                      <input
+                        id="custom-family"
+                        type="text"
+                        value={custom.family}
+                        onChange={(event) =>
+                          setCustom((prev) => ({ ...prev, family: event.target.value }))
+                        }
+                        placeholder="例如：翠鸟科"
+                      />
                     </div>
                     <div className="form-field">
                       <label htmlFor="custom-length">体长</label>
@@ -985,6 +1934,19 @@ export default function RecordModal({
                         onChange={(event) => setCustom((prev) => ({ ...prev, habitat: event.target.value }))}
                         placeholder="例如：沿海红树林、河口与林缘水塘"
                       />
+                    </div>
+                    <div className="form-field custom-endemic-field">
+                      <label className="custom-endemic-toggle" htmlFor="custom-endemic">
+                        <input
+                          id="custom-endemic"
+                          type="checkbox"
+                          checked={custom.endemic}
+                          onChange={(event) =>
+                            setCustom((prev) => ({ ...prev, endemic: event.target.checked }))
+                          }
+                        />
+                        <span>中国特有鸟种</span>
+                      </label>
                     </div>
                     <div className="form-field form-field--full">
                       <label htmlFor="custom-description">简介</label>
@@ -1037,6 +1999,19 @@ export default function RecordModal({
                     autoComplete="off"
                   />
                   {errors.province && <p className="form-error">{errors.province}</p>}
+                  {provinceSource ? (
+                    <p className="geo-province-source">
+                      <Globe size={12} aria-hidden="true" />
+                      省份列表来自阿里云 DataV ·{' '}
+                      {provinceSource === 'online'
+                        ? '联网'
+                        : provinceSource === 'cache'
+                          ? '缓存'
+                          : provinceSource === 'bundled'
+                            ? '本地备用数据'
+                            : '本地数据'}
+                    </p>
+                  ) : null}
                 </div>
                 <div className={`form-field${errors.city ? ' has-error' : ''}`}>
                   <label htmlFor="record-city">
@@ -1045,6 +2020,7 @@ export default function RecordModal({
                   <input
                     id="record-city"
                     type="text"
+                    list="city-list"
                     value={city}
                     onChange={(event) => {
                       setCity(event.target.value);
@@ -1062,6 +2038,7 @@ export default function RecordModal({
                   <input
                     id="record-site"
                     type="text"
+                    list="place-tag-list"
                     value={site}
                     onChange={(event) => {
                       setSite(event.target.value);
@@ -1086,6 +2063,7 @@ export default function RecordModal({
                       value={latitude}
                       onChange={(event) => {
                         setLatitude(event.target.value);
+                        setAutoCoords(null);
                         setGpsFromExif(false);
                         clearError('coords');
                       }}
@@ -1108,6 +2086,7 @@ export default function RecordModal({
                       value={longitude}
                       onChange={(event) => {
                         setLongitude(event.target.value);
+                        setAutoCoords(null);
                         setGpsFromExif(false);
                         clearError('coords');
                       }}
@@ -1147,6 +2126,135 @@ export default function RecordModal({
                 )}
               </div>
 
+              {cityLoading || cityOptionsForCurrent.length > 0 || cityRecognized || coordsAreAuto ? (
+                <div className="geo-assist" aria-label="地点快捷选择">
+                  {cityLoading && cityOptionsForCurrent.length === 0 ? (
+                    <div className="geo-city-panel geo-city-panel--loading" role="status">
+                      <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                      正在获取 {cityProvinceLabel || province.trim()} 的城市列表…
+                    </div>
+                  ) : null}
+                  {cityOptionsForCurrent.length > 0 ? (
+                    <div className="geo-city-panel">
+                      <div className="geo-panel-head">
+                        <span className="geo-panel-title">
+                          <MapPin size={13} aria-hidden="true" />
+                          城市快捷选择
+                          <em>
+                            {citySource === 'online'
+                              ? '已从网络获取'
+                              : citySource === 'cache'
+                                ? '已从缓存获取'
+                                : citySource === 'bundled'
+                                  ? '已从本地备用数据获取'
+                                  : '已使用本地行政区划'}{' '}
+                            {cityProvinceLabel || province.trim()} ·{' '}
+                            {cityOptionsForCurrent.length} 个城市
+                          </em>
+                        </span>
+                        <span className="geo-panel-source">
+                          {citySource === 'online' || citySource === 'cache'
+                            ? '来源：阿里云 DataV'
+                            : cityNotice || '离线备用数据'}
+                        </span>
+                      </div>
+                      {visibleCities.length > 0 ? (
+                        <div className="geo-city-chips">
+                          {visibleCities.map((item) => {
+                            const active = normalizeCityName(item.name) === normalizeCityName(city);
+                            return (
+                              <button
+                                key={item.adcode || item.name}
+                                type="button"
+                                className={cx('geo-city-chip', active && 'is-active')}
+                                aria-pressed={active}
+                                title={item.fullName || item.name}
+                                onClick={() => applyCityChip(item)}
+                              >
+                                {item.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="geo-panel-empty">
+                          没有匹配的候选城市，可直接输入城市名（右侧会继续校验）。
+                        </p>
+                      )}
+                      {cityNotice && (citySource === 'online' || citySource === 'cache') ? (
+                        <p className="geo-panel-note">{cityNotice}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {cityRecognized ? (
+                    <div className="place-tag-panel" aria-label="常用地点标签">
+                      <div className="geo-panel-head">
+                        <span className="geo-panel-title">
+                          <MapPin size={13} aria-hidden="true" />
+                          该市常用地点 · {matchedCity?.name || localCity?.name || city.trim()}
+                          <em>（{cityTagPlaces.length}）</em>
+                        </span>
+                        <span className="geo-panel-source">
+                          {siteTrimmed ? '按输入匹配相似地点' : '未填写地点时可从全部标签选择'}
+                        </span>
+                      </div>
+                      {cityTagPlaces.length === 0 ? (
+                        <p className="geo-panel-empty">
+                          这个城市还没有地点标签；输入并保存详细地址后，会自动沉淀为该市的地点标签。
+                        </p>
+                      ) : visiblePlaceTags.length > 0 ? (
+                        <div className="place-tag-chips">
+                          {visiblePlaceTags.map((place) => (
+                            <button
+                              key={placeKey(place)}
+                              type="button"
+                              className={cx(
+                                'place-tag-chip',
+                                place.site === site.trim() && 'is-active',
+                              )}
+                              title={
+                                typeof place.uses === 'number' && place.uses > 0
+                                  ? `已使用 ${place.uses} 次，点击回填地点`
+                                  : '点击回填地点'
+                              }
+                              onClick={() => applyPlaceTag(place)}
+                            >
+                              <MapPin size={12} aria-hidden="true" />
+                              <span>{place.site}</span>
+                              {typeof place.uses === 'number' && place.uses > 0 ? (
+                                <small>×{place.uses}</small>
+                              ) : null}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="geo-panel-empty">
+                          没有匹配“{siteTrimmed}”的地点标签；保存后会新增为该市的地点标签。
+                        </p>
+                      )}
+                      {siteTrimmed && visiblePlaceTags.length > 0 ? (
+                        <p className="geo-panel-note">
+                          共 {cityTagPlaces.length} 个标签，显示 {visiblePlaceTags.length} 个匹配；点击即可回填地点，坐标仅在为空或为参考值时填入。
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {coordsAreAuto ? (
+                    <p className="geo-coords-hint geo-coords-hint--auto" role="status">
+                      <Crosshair size={13} aria-hidden="true" />
+                      已填入参考坐标（城市中心 / 地点标签，约）；可手动修改或清空，地图优先使用真实坐标，没有坐标时按城市中心显示。
+                    </p>
+                  ) : hasAnyCoords && cityRecognized ? (
+                    <p className="geo-coords-hint">
+                      <ShieldCheck size={13} aria-hidden="true" />
+                      选择城市只会填入参考坐标，不会覆盖已有 GPS / 手动坐标。
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
               <label className={cx('sensitive-toggle', sensitive && 'is-checked')}>
                 <input
                   type="checkbox"
@@ -1165,8 +2273,30 @@ export default function RecordModal({
                 </span>
               </label>
               <datalist id="province-list">
-                {PROVINCES.map((item) => (
-                  <option key={item} value={item} />
+                {geoProvinces.map((item) => (
+                  <option key={item.name} value={item.name} label={item.fullName || undefined} />
+                ))}
+              </datalist>
+              <datalist id="city-list">
+                {cityOptionsForCurrent.map((item) => (
+                  <option
+                    key={item.adcode || item.name}
+                    value={item.name}
+                    label={item.fullName || undefined}
+                  />
+                ))}
+              </datalist>
+              <datalist id="place-tag-list">
+                {cityTagPlaces.map((place) => (
+                  <option
+                    key={placeKey(place)}
+                    value={place.site}
+                    label={
+                      typeof place.uses === 'number' && place.uses > 0
+                        ? `用过 ${place.uses} 次`
+                        : undefined
+                    }
+                  />
                 ))}
               </datalist>
             </section>

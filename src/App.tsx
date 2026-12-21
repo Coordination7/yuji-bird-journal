@@ -27,6 +27,7 @@ import {
 } from './lib/siteConfig';
 import { loadFavorites, saveFavorites } from './lib/storage';
 import { STATIC_SITE } from './lib/site';
+import { getCityCenter } from './lib/geo';
 import {
   ApiError,
   createSighting,
@@ -563,7 +564,10 @@ export default function App() {
   };
 
   const handleShowOnMap = (record: SightingRecord) => {
-    if (record.location.latitude == null || record.location.longitude == null) {
+    const hasCoords =
+      record.location.latitude != null && record.location.longitude != null;
+    const hasApproxCenter = Boolean(getCityCenter(record.location.province, record.location.city));
+    if (!hasCoords && !hasApproxCenter) {
       notify('这张照片还没有填写经纬度，暂时无法落在地图上。', 'info');
       return;
     }
@@ -809,7 +813,8 @@ export default function App() {
           nextCatalogNo={nextCatalogNo([...SAMPLE_SIGHTINGS, ...remoteSightings])}
           onClose={closeRecordModal}
           onSubmit={handleSubmitDraft}
-            onSaved={handleRecordSaved}
+          onSaved={handleRecordSaved}
+          placeSuggestions={allRecords.map((record) => record.location)}
           />
         )}
 

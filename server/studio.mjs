@@ -61,6 +61,18 @@ export function registerStudioRoutes(
     res.status(204).end();
   });
 
+  app.get('/api/studio/places', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ places: await store.getPlaces() });
+  });
+
+  app.post('/api/studio/places', express.json({ limit: '32kb' }), async (req, res) => {
+    const location = req.body && typeof req.body === 'object' ? req.body.location : null;
+    const place = await store.rememberPlace(location);
+    if (!place) throw new HttpError(400, '地点信息不完整，无法加入地点标签');
+    res.json({ place, places: await store.getPlaces() });
+  });
+
   app.get('/api/studio/sync/status', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(await syncer.status());

@@ -1389,10 +1389,11 @@ export default function StudioApp() {
           allSpecies={view.species}
           existingPhotoUrl={photoModal.editing?.image.large}
           nextCatalogNo={nextCatalogNo([...SAMPLE_SIGHTINGS, ...content.sightings])}
-          onClose={closePhotoModal}
-          onSubmit={handlePhotoSubmit}
-          onSaved={handlePhotoSaved}
-        />
+  onClose={closePhotoModal}
+  onSubmit={handlePhotoSubmit}
+  onSaved={handlePhotoSaved}
+  placeSuggestions={view.records.map((record) => record.location)}
+  />
       ) : null}
     </div>
   );

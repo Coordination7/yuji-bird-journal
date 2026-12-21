@@ -46,7 +46,7 @@ export interface SpeciesEditorPageProps {
   ) => void;
 }
 
-const IUCN_CODES: IucnCode[] = ['LC', 'NT', 'VU', 'EN'];
+const IUCN_CODES: IucnCode[] = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE'];
 
 export default function SpeciesEditorPage({
   view,

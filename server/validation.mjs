@@ -9,7 +9,7 @@ export class HttpError extends Error {
 }
 
 export const BIRD_GROUPS = ['鸣禽', '涉禽', '游禽', '猛禽', '攀禽', '陆禽'];
-export const IUCN_CODES = ['LC', 'NT', 'VU', 'EN'];
+export const IUCN_CODES = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE'];
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{1,80}$/;
 export const RECORD_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{4,100}$/;
 

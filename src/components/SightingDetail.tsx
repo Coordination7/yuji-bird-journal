@@ -26,6 +26,7 @@ import {
   formatMegapixels,
   formatTime,
 } from '../lib/format';
+import { resolveCityCenter } from '../lib/geo';
 import { downloadShareCard } from '../lib/shareCard';
 import type { PhotoUrls, SightingRecord, ToastKind } from '../lib/types';
 import ModalShell from './ModalShell';
@@ -87,6 +88,12 @@ export default function SightingDetail({
     record.location.longitude != null &&
     !Number.isNaN(record.location.latitude) &&
     !Number.isNaN(record.location.longitude);
+  // Records synced without GPS can still be plotted at their city/province
+  // centre (see groupSightingsByCity); offer the map link for those too.
+  const approxCenter = hasCoords
+    ? undefined
+    : resolveCityCenter(record.location.province, record.location.city);
+  const canShowOnMap = hasCoords || Boolean(approxCenter);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -367,6 +374,14 @@ export default function SightingDetail({
                 <p>
                   <Compass size={14} aria-hidden="true" />
                   {formatCoords(record.location.latitude, record.location.longitude, record.location.sensitive)}
+                  {!hasCoords && approxCenter && (
+                    <>
+                      <i aria-hidden="true" />
+                      <span>
+                        地图按{approxCenter.precision === 'province' ? '省份' : '城市'}中心近似显示
+                      </span>
+                    </>
+                  )}
                   {record.location.altitude != null && !Number.isNaN(record.location.altitude) && (
                     <>
                       <i aria-hidden="true" />
@@ -375,7 +390,7 @@ export default function SightingDetail({
                   )}
                 </p>
               </div>
-              {hasCoords && (
+              {canShowOnMap && (
                 <button
                   type="button"
                   className="detail-map-link"

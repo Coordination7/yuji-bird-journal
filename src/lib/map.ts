@@ -1,5 +1,6 @@
 import rawMap from '../data/china-map.json';
 import type { SightingRecord } from './types';
+import { resolveCityCenter } from './geo';
 
 export interface ChinaMapData {
   width: number;
@@ -40,6 +41,8 @@ export interface CityGroup {
   records: SightingRecord[];
   sites: string[];
   speciesIds: string[];
+  /** True when at least one record used the city/province centre fallback. */
+  approximate: boolean;
 }
 
 /**
@@ -59,34 +62,47 @@ export function groupSightingsByCity(records: SightingRecord[]): {
       latSum: number;
       lngSum: number;
       coords: number;
+      fallbackCount: number;
     }
   >();
   let unmappedCount = 0;
   for (const record of records) {
-    const { province, city, latitude, longitude } = record.location;
-    if (
-      latitude == null ||
-      longitude == null ||
-      Number.isNaN(latitude) ||
-      Number.isNaN(longitude) ||
-      latitude < 15 ||
-      latitude > 56 ||
-      longitude < 70 ||
-      longitude > 140
-    ) {
-      unmappedCount++;
-      continue;
+    const { province, city } = record.location;
+    let latitude = record.location.latitude;
+    let longitude = record.location.longitude;
+    let usedFallback = false;
+    const validCoords =
+      latitude != null &&
+      longitude != null &&
+      !Number.isNaN(latitude) &&
+      !Number.isNaN(longitude) &&
+      latitude >= 15 &&
+      latitude <= 56 &&
+      longitude >= 70 &&
+      longitude <= 140;
+    if (!validCoords) {
+      // Synced/manual records often know province + city but have no GPS.
+      // Plot them at the administrative centre instead of silently dropping.
+      const center = resolveCityCenter(province, city);
+      if (!center) {
+        unmappedCount++;
+        continue;
+      }
+      latitude = center.latitude;
+      longitude = center.longitude;
+      usedFallback = true;
     }
     const key = `${province}·${city}`;
     let entry = map.get(key);
     if (!entry) {
-      entry = { province, city, records: [], latSum: 0, lngSum: 0, coords: 0 };
+      entry = { province, city, records: [], latSum: 0, lngSum: 0, coords: 0, fallbackCount: 0 };
       map.set(key, entry);
     }
     entry.records.push(record);
-    entry.latSum += latitude;
-    entry.lngSum += longitude;
+    entry.latSum += latitude as number;
+    entry.lngSum += longitude as number;
     entry.coords++;
+    if (usedFallback) entry.fallbackCount += 1;
   }
   const groups: CityGroup[] = Array.from(map.entries()).map(([key, entry]) => ({
     key,
@@ -97,6 +113,7 @@ export function groupSightingsByCity(records: SightingRecord[]): {
     records: entry.records.sort((a, b) => (a.date < b.date ? 1 : -1)),
     sites: Array.from(new Set(entry.records.map((r) => r.location.site))),
     speciesIds: Array.from(new Set(entry.records.map((r) => r.speciesId))),
+    approximate: entry.fallbackCount > 0,
   }));
   groups.sort((a, b) => b.records.length - a.records.length || a.city.localeCompare(b.city, 'zh-CN'));
   return { groups, unmappedCount };
