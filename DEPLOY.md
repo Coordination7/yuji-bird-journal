@@ -1,5 +1,7 @@
 # 部署指南（GitHub Pages 展示 / Node 完整后台）
 
+> 当前已上线的公开地址：<https://coordination7.github.io/yuji-bird-journal/>（仓库：<https://github.com/Coordination7/yuji-bird-journal>，`Coordination7/yuji-bird-journal`）。
+
 现在的网站是**多页面图鉴**：`/` 首页、`/atlas` 飞羽图鉴、`/species/:id` 物种档案、`/map` 观测足迹、`/about` 关于，以及本地 / Node 版的 `/admin` 登录弹层。项目支持两种发布形态：
 
 - **GitHub Pages 只读展示版**：免费、免 ICP 备案，使用 `https://<用户名>.github.io/yuji-bird-journal/`。没有在线管理员，内容由站主同步进仓库后自动重建发布；适合以展示、收集为主的公开展示。

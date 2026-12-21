@@ -4,6 +4,9 @@
 
 首页只留一张可自定义的展示大图与收集概览；图鉴、物种档案、观测地图与关于页各自是独立页面，不再把所有内容堆在一条长滚动页里。
 
+> **在线地址：** <https://coordination7.github.io/yuji-bird-journal/>  
+> **源码仓库：** <https://github.com/Coordination7/yuji-bird-journal>
+
 项目支持两种发布形态：
 
 - **GitHub Pages 只读展示版（当前公网发布方式）**：纯静态、免费、免 ICP 备案，使用 `https://<用户名>.github.io/yuji-bird-journal/`；没有在线管理员入口，数据由站主同步进仓库后自动重建发布。
