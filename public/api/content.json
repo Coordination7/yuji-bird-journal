@@ -1,6 +1,63 @@
 {
-  "sightings": [],
-  "species": [],
+  "sightings": [
+    {
+      "id": "rec-a6c8c5f7-3237-4028-9991-d83ed0d404fc",
+      "catalogNo": "018",
+      "speciesId": "custom-mxxhdgy8-ea4a",
+      "title": "观鸟图鉴 · 东钱湖测试点",
+      "note": "",
+      "date": "2026-11-02T07:35",
+      "location": {
+        "province": "浙江",
+        "city": "宁波",
+        "site": "东钱湖测试点",
+        "altitude": 8
+      },
+      "exif": {
+        "camera": "Nikon Z 8",
+        "lens": "NIKKOR Z 600mm f/4 TC VR S",
+        "focalLength": "840 mm",
+        "aperture": "f/5.6",
+        "shutter": "1/1250 s",
+        "exposureCompensation": "−0.3 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "点测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Lightroom Classic 14.1",
+        "iso": 640,
+        "pixelWidth": 1280,
+        "pixelHeight": 854,
+        "fileSize": 59660
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-a6c8c5f7-3237-4028-9991-d83ed0d404fc-7df1ac8634-thumb.webp",
+        "large": "uploads/rec-a6c8c5f7-3237-4028-9991-d83ed0d404fc-7df1ac8634-full.webp",
+        "width": 1280,
+        "height": 854
+      },
+      "isSample": false,
+      "createdAt": 1797869992985
+    }
+  ],
+  "species": [
+    {
+      "id": "custom-mxxhdgy8-ea4a",
+      "name": "白胸翡翠",
+      "englishName": "White-throated Kingfisher",
+      "latinName": "Halcyon smyrnensis",
+      "group": "攀禽",
+      "order": "佛法僧目",
+      "family": "翠鸟科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "白胸翡翠 （学名 Halcyon smyrnensis ）又名 苍翡翠 ，，也叫 白喉翡翠 ，是一种分布在亚洲南部和西部的翡翠。"
+    }
+  ],
   "settings": {
     "home": {
       "heroRecordId": null,
