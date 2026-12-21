@@ -164,7 +164,7 @@ node scripts/studio-delete-test.mjs
 
 > `interaction-test.mjs` 等公共脚本会修改测试数据，连续运行前请清空 `_testdata_main` 并重启测试服务。`scripts/studio-test.mjs` 是桌面工作台的最小端到端检查（如有缺失，以仓库当前脚本为准）。
 >
-> 本机验证记录（2026-12-21）：`tsc -b`、`vite build`、visual / interaction / responsive / keyboard / verify-build 全通过；桌面内容流（词条修改→保存→刷新→公开页生效→恢复默认、布局重排/隐藏→公开页、首页轮播→公开页、示例备注→公开页）通过；真实「一键同步」提交与 Pages 构建通过并验证线上 `content.json`；Windows 便携包可启动并加载 `/studio`。
+> 本机验证记录（2026-12-21）：`tsc -b`、`vite build`、visual / interaction / responsive / keyboard / verify-build 全通过；桌面内容流（词条修改→保存→刷新→公开页生效→恢复默认、布局重排/隐藏→公开页、首页轮播→公开页、示例备注→公开页）通过；删除/恢复专项 137 项断言通过（内置示例删除/恢复、内置词条级联删除/恢复、自定义词条+上传照片真删除、409 重试、保存失败重试）；真实「一键同步」提交与 Pages 构建通过并验证线上 `content.json`；真实删除同步验证：临时新建自定义鸟种 + 照片 → 同步上线 → 在桌面 UI 删除词条（照片/文件/引用一并清理）→ 一键同步 → 线上恢复为 35 种/0 张上传照片、临时物种页 NotFound、上传文件 404；Windows 便携包可启动并加载 `/studio`。
 
 ## 下一步可加
 

@@ -138,6 +138,8 @@ async function main() {
     '  2. 编辑完成后点右上角「一键同步到网页」；',
     '  3. 同步只更新仓库里的 public/api/content.json 与 public/uploads/，',
     '     GitHub Actions 会自动重建 GitHub Pages（约 1–2 分钟）。',
+    '  - 照片和鸟种词条都可删除：内置示例/内置词条删除后可恢复，上传照片/自定义词条永久删除；',
+    '    删除会立即保存到本地，随后点「一键同步到网页」即可在线上生效。',
     '',
     '本地预览：菜单「文件 → 在浏览器中打开本地预览」（Ctrl+Shift+P）。',
     '日志：%APPDATA%\\Yuji Atlas Studio\\logs\\server.log',
