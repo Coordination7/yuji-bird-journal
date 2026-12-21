@@ -56,6 +56,11 @@ export function registerStudioRoutes(
     res.status(204).end();
   });
 
+  app.delete('/api/studio/species/:id', async (req, res) => {
+    await store.deleteCustomSpecies(req.params.id);
+    res.status(204).end();
+  });
+
   app.get('/api/studio/sync/status', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(await syncer.status());

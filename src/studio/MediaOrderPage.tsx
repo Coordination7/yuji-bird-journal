@@ -1013,8 +1013,8 @@ function PhotoOrderTab({
       <div className="order-info">
         <Info size={15} aria-hidden="true" />
         <span>
-          影响物种页照片顺序、详情页「上一张 / 下一张」，以及未指定封面时的默认封面。这里只列出未隐藏的照片；
-          已隐藏的示例不参与排序。新上传的照片若尚未列入，会按日期倒序自动排在已列出的照片之后。
+          影响物种页照片顺序、详情页「上一张 / 下一张」，以及未指定封面时的默认封面。这里只列出未删除的照片；
+          已删除的示例不参与排序。新上传的照片若尚未列入，会按日期倒序自动排在已列出的照片之后。
         </span>
       </div>
       <div className="order-toolbar">
@@ -1108,7 +1108,7 @@ function PhotoOrderTab({
         )}
       </div>
       <footer className="order-foot">
-        <span>写回完整 photoOrder（全部未隐藏照片 id）</span>
+        <span>写回完整 photoOrder（全部未删除照片 id）</span>
         <span>{site.photoOrder.length > 0 ? '当前为自定义顺序' : '当前为默认顺序（按日期倒序）'}</span>
       </footer>
     </section>

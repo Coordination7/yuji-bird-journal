@@ -13,9 +13,11 @@ import {
 } from './lib/types';
 import {
   DEFAULT_SITE_CONFIG,
+  applyHiddenSpecies,
   applySampleOverrides,
   applySpeciesCovers,
   applySpeciesOverrides,
+  filterRecordsByHiddenSpecies,
   normalizeSiteConfig,
   resolveHeroSlides,
   resolveRecentSpecies,
@@ -212,7 +214,10 @@ export default function App() {
     for (const species of remoteSpecies) {
       if (!map.has(species.id)) map.set(species.id, species);
     }
-    return sortSpecies(applySpeciesOverrides(Array.from(map.values()), siteConfig), siteConfig);
+    return sortSpecies(
+      applySpeciesOverrides(applyHiddenSpecies(Array.from(map.values()), siteConfig), siteConfig),
+      siteConfig,
+    );
   }, [remoteSpecies, siteConfig]);
 
   const speciesById = useMemo(
@@ -223,9 +228,19 @@ export default function App() {
   const allRecords = useMemo(
     () =>
       sortByPhotoOrder(
-        [...applySampleOverrides(SAMPLE_SIGHTINGS, siteConfig), ...remoteSightings],
+        filterRecordsByHiddenSpecies(
+          [...applySampleOverrides(SAMPLE_SIGHTINGS, siteConfig), ...remoteSightings],
+          siteConfig,
+        ),
         siteConfig,
       ),
+    [remoteSightings, siteConfig],
+  );
+
+  // The footer only advertises public photos; never count records that belong
+  // to a deleted (hidden) species entry, even if they still exist on disk.
+  const publicRemoteCount = useMemo(
+    () => filterRecordsByHiddenSpecies(remoteSightings, siteConfig).length,
     [remoteSightings, siteConfig],
   );
 
@@ -744,7 +759,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer
-        recordCount={remoteSightings.length}
+        recordCount={publicRemoteCount}
         isAdmin={isAdmin}
         backendAvailable={backendAvailable}
         exporting={exporting}

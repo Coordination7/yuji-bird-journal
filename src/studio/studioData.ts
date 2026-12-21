@@ -5,9 +5,11 @@ import { SPECIES_CATALOG, type BirdSpecies } from '../data/species';
 import { SAMPLE_SIGHTINGS } from '../data/sampleSightings';
 import { normalizeImageUrl } from '../lib/api';
 import {
+  applyHiddenSpecies,
   applySampleOverrides,
   applySpeciesCovers,
   applySpeciesOverrides,
+  filterRecordsByHiddenSpecies,
   resolveHeroSlides,
   resolveRecentSpecies,
   sortByPhotoOrder,
@@ -22,15 +24,21 @@ export interface SpeciesWithSightings extends BirdSpecies {
 }
 
 export interface StudioView {
-  /** All species (built-in + custom), ordered by `speciesOrder`. */
+  /** Visible species (deleted via `hiddenSpeciesIds` excluded), ordered by `speciesOrder`. */
   species: BirdSpecies[];
+  /** Every species entry (overrides applied, hidden entries included) for deleted-entry management. */
+  speciesAll: BirdSpecies[];
+  /** Built-in species entries currently hidden via `hiddenSpeciesIds` (recoverable). */
+  deletedSpecies: BirdSpecies[];
+  hiddenSpeciesIds: Set<string>;
   speciesWithSightings: SpeciesWithSightings[];
   /** Species that actually have at least one visible photo. */
   collected: SpeciesWithSightings[];
+  /** Species lookup covering all entries (including deleted ones, for labels / deleted editor). */
   speciesById: Map<string, BirdSpecies>;
-  /** Visible photos, ordered by `photoOrder`. */
+  /** Visible photos (deleted samples AND photos of deleted species excluded), ordered by `photoOrder`. */
   records: SightingRecord[];
-  /** Hidden built-in sample photos (only for management UI). */
+  /** Built-in sample photos listed in `hiddenSampleIds` (management UI only; includes samples of deleted species). */
   hiddenRecords: SightingRecord[];
   hiddenIds: Set<string>;
   heroSlides: SightingRecord[];
@@ -57,7 +65,7 @@ export function normalizeRemoteRecord(record: SightingRecord): SightingRecord {
 export function getVisibleRecords(site: SiteConfig, content: StudioContent): SightingRecord[] {
   const samples = applySampleOverrides(SAMPLE_SIGHTINGS, site);
   const remote = content.sightings.map(normalizeRemoteRecord);
-  return sortByPhotoOrder([...samples, ...remote], site);
+  return filterRecordsByHiddenSpecies(sortByPhotoOrder([...samples, ...remote], site), site);
 }
 
 export function buildStudioView(
@@ -65,11 +73,14 @@ export function buildStudioView(
   home: HomeSettings,
   content: StudioContent,
 ): StudioView {
-  const species = sortSpecies(
+  const speciesAll = sortSpecies(
     applySpeciesOverrides([...SPECIES_CATALOG, ...content.species], site),
     site,
   );
-  const speciesById = new Map(species.map((item) => [item.id, item]));
+  const hiddenSpeciesIds = new Set(site.hiddenSpeciesIds);
+  const species = applyHiddenSpecies(speciesAll, site);
+  const deletedSpecies = speciesAll.filter((item) => hiddenSpeciesIds.has(item.id));
+  const speciesById = new Map(speciesAll.map((item) => [item.id, item]));
   const records = getVisibleRecords(site, content);
 
   const hiddenIds = new Set(site.hiddenSampleIds);
@@ -102,6 +113,9 @@ export function buildStudioView(
 
   return {
     species,
+    speciesAll,
+    deletedSpecies,
+    hiddenSpeciesIds,
     speciesWithSightings: covered,
     collected,
     speciesById,
@@ -154,6 +168,56 @@ export function isSpeciesModified(site: SiteConfig, speciesId: string): boolean 
 export function hasSampleOverride(site: SiteConfig, recordId: string): boolean {
   const override = site.sampleOverrides[recordId];
   return Boolean(override && Object.keys(override).length > 0);
+}
+
+/** Remove all record-level references (photo order, hero slides, covers, primary hero). */
+export function withoutRecordRefs(
+  site: SiteConfig,
+  home: HomeSettings,
+  recordIds: Iterable<string>,
+): { site: SiteConfig; home: HomeSettings } {
+  const removed = new Set(recordIds);
+  if (removed.size === 0) return { site, home };
+  const speciesCovers: Record<string, string> = {};
+  for (const [speciesId, recordId] of Object.entries(site.speciesCovers)) {
+    if (!removed.has(recordId)) speciesCovers[speciesId] = recordId;
+  }
+  return {
+    site: {
+      ...site,
+      photoOrder: site.photoOrder.filter((id) => !removed.has(id)),
+      heroSlides: site.heroSlides.filter((id) => !removed.has(id)),
+      speciesCovers,
+    },
+    home:
+      home.heroRecordId && removed.has(home.heroRecordId)
+        ? { ...home, heroRecordId: null }
+        : home,
+  };
+}
+
+/** Remove every reference to a species entry after its records have been hidden/deleted. */
+export function withoutSpeciesRefs(
+  site: SiteConfig,
+  home: HomeSettings,
+  speciesId: string,
+  recordIds: Iterable<string> = [],
+): { site: SiteConfig; home: HomeSettings } {
+  const base = withoutRecordRefs(site, home, recordIds);
+  const speciesCovers = { ...base.site.speciesCovers };
+  delete speciesCovers[speciesId];
+  const speciesOverrides = { ...base.site.speciesOverrides };
+  delete speciesOverrides[speciesId];
+  return {
+    site: {
+      ...base.site,
+      speciesOrder: base.site.speciesOrder.filter((id) => id !== speciesId),
+      recentSpecies: base.site.recentSpecies.filter((id) => id !== speciesId),
+      speciesCovers,
+      speciesOverrides,
+    },
+    home: base.home,
+  };
 }
 
 export function getValidHeroSlides(site: SiteConfig, view: StudioView): string[] {

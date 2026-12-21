@@ -363,6 +363,23 @@ export class JournalStore {
     });
   }
 
+  async deleteCustomSpecies(id) {
+    return this._serial(async () => {
+      const [sightings, species] = await Promise.all([
+        readJsonList(this.sightingsFile),
+        readJsonList(this.speciesFile),
+      ]);
+      const index = species.findIndex((item) => item.id === id);
+      if (index < 0) throw new HttpError(404, '找不到要删除的自定义鸟种词条');
+      if (sightings.some((record) => record.speciesId === id)) {
+        throw new HttpError(409, '该鸟种名下仍有照片记录，请先删除相关照片，再删除词条');
+      }
+      species.splice(index, 1);
+      await writeJsonAtomic(this.speciesFile, species);
+      return { deleted: id };
+    });
+  }
+
   async exportBackup() {
     const { sightings, species, settings, site } = await this.getContent();
     const images = {};

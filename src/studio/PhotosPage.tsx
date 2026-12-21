@@ -1,18 +1,16 @@
 import { useMemo } from 'react';
 import {
-  Eye,
-  EyeOff,
   Image as ImageIcon,
   Images,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Star,
   Trash2,
   X,
 } from 'lucide-react';
-import type { HomeSettings } from '../lib/types';
-import type { SightingRecord } from '../lib/types';
+import type { HomeSettings, SightingRecord } from '../lib/types';
 import type { SiteConfig } from '../lib/siteConfig';
 import type { StudioContent } from './studioApi';
 import { formatDate, speciesLabel, type StudioView } from './studioData';
@@ -28,9 +26,11 @@ export interface PhotosPageProps {
   onUi: (patch: Partial<StudioUiState>) => void;
   onSiteChange: (next: SiteConfig) => void;
   onOpenModal: (options: { editing: SightingRecord | null; initialSpeciesId?: string }) => void;
+  /** Remote uploads are deleted for real (API); the parent also saves site cleanup. */
   onDeleteRemote: (record: SightingRecord) => void;
-  onHideSample: (record: SightingRecord) => void;
-  onUnhideSample: (record: SightingRecord) => void;
+  /** Built-in samples are removed from the site (hiddenSampleIds) and saved immediately; recoverable. */
+  onDeleteSample: (record: SightingRecord) => void;
+  onRestoreSample: (record: SightingRecord) => void;
   busyPhotoId: string | null;
   onNavigate: (page: StudioPage, options?: { orderTab?: OrderTab }) => void;
 }
@@ -82,8 +82,8 @@ export default function PhotosPage({
   onSiteChange,
   onOpenModal,
   onDeleteRemote,
-  onHideSample,
-  onUnhideSample,
+  onDeleteSample,
+  onRestoreSample,
   busyPhotoId,
   onNavigate,
 }: PhotosPageProps) {
@@ -96,17 +96,18 @@ export default function PhotosPage({
     () => view.records.filter((record) => matchesPhotoFilters(view, record, filter)),
     [view, filter],
   );
-  const filteredHidden = useMemo(
+  const filteredDeleted = useMemo(
     () => view.hiddenRecords.filter((record) => matchesPhotoFilters(view, record, filter)),
     [view, filter],
   );
   const hasFilters = Boolean(filter.query.trim()) || filter.species !== 'all' || filter.source !== 'all';
   const speciesOptions = useMemo(() => {
     const visible = new Set(view.records.map((record) => record.speciesId));
-    const hidden = new Set(view.hiddenRecords.map((record) => record.speciesId));
-    return view.species.filter(
+    const deleted = new Set(view.hiddenRecords.map((record) => record.speciesId));
+    // Use speciesAll so filters can still find photos whose species entry is deleted.
+    return view.speciesAll.filter(
       (item) =>
-        visible.has(item.id) || hidden.has(item.id) || item.id === ui.photoSpecies,
+        visible.has(item.id) || deleted.has(item.id) || item.id === ui.photoSpecies,
     );
   }, [view, ui.photoSpecies]);
 
@@ -134,23 +135,30 @@ export default function PhotosPage({
   const openAdd = () =>
     onOpenModal({
       editing: null,
-      initialSpeciesId: ui.photoSpecies !== 'all' ? ui.photoSpecies : undefined,
+      initialSpeciesId:
+        ui.photoSpecies !== 'all' && !view.hiddenSpeciesIds.has(ui.photoSpecies)
+          ? ui.photoSpecies
+          : undefined,
     });
 
-  const renderRow = (record: SightingRecord, index: number, hidden: boolean) => {
+  const renderRow = (record: SightingRecord, index: number, deletedSample: boolean) => {
     const species = view.speciesById.get(record.speciesId);
     const name = speciesLabel(view, record.speciesId);
     const heroIndex = heroOrder.indexOf(record.id);
+    const speciesDeleted = view.hiddenSpeciesIds.has(record.speciesId);
     const isCustomCover = site.speciesCovers[record.speciesId] === record.id;
     const customCoverValid =
       isCustomCover && speciesCoverMap.get(record.speciesId) === record.id;
     const busy = busyPhotoId === record.id;
     const isFirst = index === 0;
     const isLast = index === filtered.length - 1;
+    // A deleted sample whose species entry is also deleted stays listed, but only
+    // becomes editable again after the species is restored (RecordModal needs it).
+    const canEdit = !deletedSample || !speciesDeleted;
     return (
       <li
         key={record.id}
-        className={`photo-row${hidden ? ' photo-row--hidden' : ''}`}
+        className={`photo-row${deletedSample ? ' photo-row--hidden' : ''}`}
         data-photo-id={record.id}
       >
         <div className="photo-thumb-wrap">
@@ -161,7 +169,7 @@ export default function PhotosPage({
             loading="lazy"
           />
           <span className="photo-order-no">
-            {hidden ? '隐藏' : String(index + 1).padStart(2, '0')}
+            {deletedSample ? '已删除' : String(index + 1).padStart(2, '0')}
           </span>
         </div>
         <div className="photo-body">
@@ -169,8 +177,10 @@ export default function PhotosPage({
             <strong className="photo-species">{name}</strong>
             <span className="photo-latin">{species?.latinName ?? ''}</span>
             <span className="photo-badges">
-              {hidden ? (
-                <Badge tone="muted">已隐藏</Badge>
+              {deletedSample ? (
+                <Badge tone="danger" dot>
+                  已删除
+                </Badge>
               ) : record.id === view.heroRecord?.id ? (
                 <Badge tone="accent" dot>
                   首页主图
@@ -178,6 +188,7 @@ export default function PhotosPage({
               ) : heroIndex >= 0 ? (
                 <Badge tone="gold">轮播 #{heroIndex + 1}</Badge>
               ) : null}
+              {speciesDeleted ? <Badge tone="muted">所属词条已删除</Badge> : null}
               {customCoverValid ? <Badge tone="pine">自定义封面</Badge> : null}
               {record.isSample ? (
                 <Badge tone="neutral">内置示例</Badge>
@@ -209,7 +220,7 @@ export default function PhotosPage({
           <p className="photo-note">{record.note || '（这张照片还没有写备注）'}</p>
         </div>
         <div className="photo-actions">
-          {hidden ? null : (
+          {deletedSample ? null : (
             <MoveButtons
               onUp={() => movePhoto(record, -1)}
               onDown={() => movePhoto(record, 1)}
@@ -218,48 +229,52 @@ export default function PhotosPage({
               label={`照片 No.${record.catalogNo}`}
             />
           )}
-          <button
-            type="button"
-            className="st-btn st-btn--ghost st-btn--sm"
-            onClick={() => onOpenModal({ editing: record })}
-            disabled={busy}
-          >
-            <Pencil size={13} aria-hidden="true" />
-            编辑
-          </button>
-          {record.isSample ? (
-            hidden ? (
-              <button
-                type="button"
-                className="st-btn st-btn--ghost st-btn--sm"
-                onClick={() => onUnhideSample(record)}
-              >
-                <Eye size={14} aria-hidden="true" />
-                取消隐藏
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="st-btn st-btn--ghost st-btn--sm"
-                onClick={() => onHideSample(record)}
-                title="内置示例不能真正删除，可以隐藏；之后可在「显示已隐藏」中恢复"
-              >
-                <EyeOff size={14} aria-hidden="true" />
-                隐藏
-              </button>
-            )
-          ) : hidden ? null : (
+          {canEdit ? (
+            <button
+              type="button"
+              className="st-btn st-btn--ghost st-btn--sm"
+              onClick={() => onOpenModal({ editing: record })}
+              disabled={busy}
+            >
+              <Pencil size={13} aria-hidden="true" />
+              编辑
+            </button>
+          ) : null}
+          {deletedSample ? (
+            <button
+              type="button"
+              className="st-btn st-btn--outline st-btn--sm"
+              onClick={() => onRestoreSample(record)}
+              disabled={busy}
+              title={
+                speciesDeleted
+                  ? '恢复这张示例照片（所属词条仍已删除，恢复词条后才会重新显示）'
+                  : '恢复这张示例照片；不会自动回到首页轮播'
+              }
+            >
+              {busy ? <Spinner size={13} /> : <RotateCcw size={13} aria-hidden="true" />}
+              {busy ? '恢复中…' : '恢复'}
+            </button>
+          ) : record.isSample ? (
+            <button
+              type="button"
+              className="st-btn st-btn--danger-ghost st-btn--sm"
+              onClick={() => onDeleteSample(record)}
+              disabled={busy}
+              title="从站点删除这张示例照片（原图随程序保留，可在「已删除的示例」恢复）"
+            >
+              {busy ? <Spinner size={13} /> : <Trash2 size={13} aria-hidden="true" />}
+              {busy ? '删除中…' : '删除'}
+            </button>
+          ) : (
             <button
               type="button"
               className="st-btn st-btn--danger-ghost st-btn--sm"
               onClick={() => onDeleteRemote(record)}
               disabled={busy}
+              title="永久删除这张上传照片与图片文件（不可恢复）"
             >
-              {busy ? (
-                <Spinner size={13} />
-              ) : (
-                <Trash2 size={13} aria-hidden="true" />
-              )}
+              {busy ? <Spinner size={13} /> : <Trash2 size={13} aria-hidden="true" />}
               {busy ? '删除中…' : '删除'}
             </button>
           )}
@@ -275,7 +290,7 @@ export default function PhotosPage({
           <span className="st-eyebrow">COLLECTION · 照片管理</span>
           <h2>照片与观测记录</h2>
           <p>
-            内置示例与上传照片统一管理：筛选、编辑、隐藏与调整全局顺序。编辑内置示例会写入词条覆盖，不会改动随包附带的原图。
+            内置示例与上传照片统一管理：筛选、编辑、删除与调整全局顺序。删除内置示例会把它从公开图集、首页与计数中移除（原图随程序保留，可在「已删除的示例」恢复）；删除上传照片会彻底移除记录与图片文件，无法恢复。编辑内置示例会写入词条覆盖，不会改动原图。
           </p>
         </div>
         <div className="studio-page-intro-actions">
@@ -326,6 +341,7 @@ export default function PhotosPage({
             {speciesOptions.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
+                {view.hiddenSpeciesIds.has(item.id) ? '（词条已删除）' : ''}
               </option>
             ))}
           </select>
@@ -356,7 +372,7 @@ export default function PhotosPage({
               checked={ui.showHidden}
               onChange={(event) => onUi({ showHidden: event.target.checked })}
             />
-            <span>显示已隐藏的示例（{view.hiddenRecords.length}）</span>
+            <span>显示已删除的示例（{view.hiddenRecords.length}）</span>
           </label>
           {hasFilters ? (
             <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={clearFilters}>
@@ -366,7 +382,7 @@ export default function PhotosPage({
           ) : null}
           <span className="photo-count">
             共 {view.records.length} 张可见照片 · 当前显示 {filtered.length} 张
-            {view.hiddenRecords.length > 0 ? ` · 已隐藏 ${view.hiddenRecords.length} 张` : ''}
+            {view.hiddenRecords.length > 0 ? ` · 已删除 ${view.hiddenRecords.length} 张` : ''}
           </span>
         </div>
       </section>
@@ -417,21 +433,21 @@ export default function PhotosPage({
         <section className="st-card photo-list-card photo-hidden-card">
           <header className="st-card-head">
             <div>
-              <span className="st-card-kicker">HIDDEN SAMPLES</span>
+              <span className="st-card-kicker">DELETED SAMPLES</span>
               <h3>
-                已隐藏的示例照片
-                <span className="st-count-pill">{filteredHidden.length}</span>
+                已删除的示例
+                <span className="st-count-pill">{filteredDeleted.length}</span>
               </h3>
             </div>
             <p className="st-card-note">
-              隐藏只是从公开内容中移除，不会删除随包原图；取消隐藏后立即恢复，不会自动回到轮播。
+              删除的示例原图仍随程序保留，可在此恢复；恢复后不会自动回到首页轮播。所属词条已删除的照片，需要先恢复词条后才会重新显示。
             </p>
           </header>
-          {filteredHidden.length === 0 ? (
-            <EmptyState compact icon={EyeOff} title="当前筛选下没有已隐藏的照片" />
+          {filteredDeleted.length === 0 ? (
+            <EmptyState compact icon={Trash2} title="当前筛选下没有已删除的示例照片" />
           ) : (
             <ul className="photo-list">
-              {filteredHidden.map((record, index) => renderRow(record, index, true))}
+              {filteredDeleted.map((record, index) => renderRow(record, index, true))}
             </ul>
           )}
         </section>
@@ -439,7 +455,7 @@ export default function PhotosPage({
 
       <p className="st-footnote">
         <Star size={13} aria-hidden="true" />
-        提示：想在首页展示某张照片，请到「图片与顺序 → 首页轮播」把它加入轮播或设为主图。内置示例不能删除，只能隐藏。
+        提示：内置示例与词条删除后会从公开图集、首页与计数中移除，原图仍随程序保留，可在「显示已删除的示例」和「物种词条 → 显示已删除词条」中恢复；远端上传照片删除后不可恢复。想在首页展示某张照片，请到「图片与顺序 → 首页轮播」把它加入轮播或设为主图。
       </p>
     </div>
   );

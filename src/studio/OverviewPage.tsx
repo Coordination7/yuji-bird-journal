@@ -83,16 +83,19 @@ export default function OverviewPage({
   const heroIsCustom = validSlides.length > 0;
   const remoteCount = view.records.filter((record) => !record.isSample).length;
   const sampleCount = view.records.filter((record) => record.isSample).length;
-  const customSpeciesCount = view.species.filter(
+  const customSpeciesCount = view.speciesAll.filter(
     (item) => !SPECIES_CATALOG.some((base) => base.id === item.id),
   ).length;
   const modifiedSpeciesCount = view.species.filter((item) => isSpeciesModified(site, item.id)).length;
-  const modifiedSampleCount = Object.keys(site.sampleOverrides).length;
+  const modifiedSampleCount = view.records.filter(
+    (record) => record.isSample && site.sampleOverrides[record.id],
+  ).length;
   const coverCount = view.collected.filter((item) => {
     const cover = site.speciesCovers[item.id];
     return Boolean(cover && item.sightings.some((record) => record.id === cover));
   }).length;
   const hiddenCount = view.hiddenRecords.length;
+  const deletedSpeciesCount = view.deletedSpecies.length;
   const recentSelectedCount = site.recentSpecies.filter((id) =>
     view.collected.some((item) => item.id === id),
   ).length;
@@ -151,7 +154,7 @@ export default function OverviewPage({
             <strong className="ov-stat-value">{view.records.length}</strong>
             <span className="ov-stat-sub">
               内置 {sampleCount} · 上传 {remoteCount}
-              {hiddenCount > 0 ? ` · 已隐藏 ${hiddenCount}` : ''}
+              {hiddenCount > 0 ? ` · 已删除 ${hiddenCount}` : ''}
             </span>
           </div>
         </article>
@@ -164,6 +167,7 @@ export default function OverviewPage({
             <strong className="ov-stat-value">{view.species.length}</strong>
             <span className="ov-stat-sub">
               已收录 {view.collected.length} · 待收集 {view.species.length - view.collected.length}
+              {deletedSpeciesCount > 0 ? ` · 已删除 ${deletedSpeciesCount}` : ''}
             </span>
           </div>
         </article>
@@ -281,7 +285,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>照片管理</strong>
-                  <em>新增、编辑、隐藏与排序</em>
+                  <em>新增、编辑、删除与排序</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -291,7 +295,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>物种词条</strong>
-                  <em>编辑 35+ 个物种档案与简介</em>
+                  <em>编辑 {view.species.length} 个物种档案与简介</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -412,7 +416,7 @@ export default function OverviewPage({
                 <dt>内置示例</dt>
                 <dd>
                   {sampleCount + hiddenCount} 张
-                  {hiddenCount > 0 ? <em>（隐藏 {hiddenCount}）</em> : null}
+                  {hiddenCount > 0 ? <em>（已删除 {hiddenCount}）</em> : null}
                 </dd>
               </div>
               <div>
@@ -422,6 +426,10 @@ export default function OverviewPage({
               <div>
                 <dt>自定义物种</dt>
                 <dd>{customSpeciesCount} 个</dd>
+              </div>
+              <div>
+                <dt>已删除词条</dt>
+                <dd>{deletedSpeciesCount} 个</dd>
               </div>
               <div>
                 <dt>已修改词条</dt>

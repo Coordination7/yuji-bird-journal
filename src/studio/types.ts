@@ -51,6 +51,8 @@ export interface StudioUiState {
   photoSpecies: string;
   photoSource: PhotoSourceFilter;
   showHidden: boolean;
+  /** Show deleted built-in species entries in the species list. */
+  showDeletedSpecies: boolean;
   heroQuery: string;
   recentQuery: string;
   speciesOrderQuery: string;
@@ -68,6 +70,7 @@ export const INITIAL_STUDIO_UI: StudioUiState = {
   photoSpecies: 'all',
   photoSource: 'all',
   showHidden: false,
+  showDeletedSpecies: false,
   heroQuery: '',
   recentQuery: '',
   speciesOrderQuery: '',

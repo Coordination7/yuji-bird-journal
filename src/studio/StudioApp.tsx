@@ -15,8 +15,10 @@ import {
 import RecordModal from '../components/RecordModal';
 import { LogoMark } from '../components/Brand';
 import { SAMPLE_SIGHTINGS } from '../data/sampleSightings';
+import { SPECIES_CATALOG, type BirdSpecies } from '../data/species';
 import { nextCatalogNo } from '../lib/format';
 import {
+  applyHiddenSpecies,
   createDefaultSiteConfig,
   normalizeSiteConfig,
   resolveHeroSlides,
@@ -37,6 +39,8 @@ import {
   buildStudioView,
   getVisibleRecords,
   normalizeRemoteRecord,
+  withoutRecordRefs,
+  withoutSpeciesRefs,
   type StudioView,
 } from './studioData';
 import LayoutPage from './LayoutPage';
@@ -116,6 +120,7 @@ export default function StudioApp() {
     initialSpeciesId?: string;
   } | null>(null);
   const [busyPhotoId, setBusyPhotoId] = useState<string | null>(null);
+  const [busySpeciesId, setBusySpeciesId] = useState<string | null>(null);
 
   /* ---- Sync / GitHub device flow ----------------------------------------- */
   const [syncWatch, setSyncWatch] = useState(false);
@@ -181,13 +186,14 @@ export default function StudioApp() {
 
   const goPage = (
     page: StudioPage,
-    options?: { orderTab?: OrderTab; layoutTab?: PageId },
+    options?: { orderTab?: OrderTab; layoutTab?: PageId; showHidden?: boolean },
   ) => {
     setUiState((prev) => ({
       ...prev,
       page,
       ...(options?.orderTab ? { orderTab: options.orderTab } : {}),
       ...(options?.layoutTab ? { layoutTab: options.layoutTab } : {}),
+      ...(options?.showHidden !== undefined ? { showHidden: options.showHidden } : {}),
     }));
     try {
       window.history.replaceState(
@@ -307,6 +313,44 @@ export default function StudioApp() {
     else pushToast('error', '刷新失败：无法连接本地工作台服务');
   };
 
+  /** After a mutation was saved: pull fresh content and align both draft and baseline. */
+  const reloadAfterMutation = async (): Promise<boolean> => {
+    try {
+      const st = await studioApi.getStudioState();
+      const freshSite = normalizeSiteConfig(st.content.site);
+      const freshHome = safeHome(st.content.settings.home);
+      setContent(st.content);
+      setGithub(st.github);
+      setSync(st.sync);
+      setSite(freshSite);
+      setSavedSite(freshSite);
+      setHome(freshHome);
+      setSavedHome(freshHome);
+      return true;
+    } catch {
+      pushToast('info', '操作已保存，但刷新列表失败；请稍后点击「刷新数据」重新同步界面。');
+      return false;
+    }
+  };
+
+  /**
+   * Remote photos / a custom species were removed server-side but the site/home
+   * save failed: refresh content + baseline while keeping the cleaned draft so
+   * the user can press「保存更改」to retry.
+   */
+  const refreshContentKeepingDraft = async () => {
+    try {
+      const st = await studioApi.getStudioState();
+      setContent(st.content);
+      setGithub(st.github);
+      setSync(st.sync);
+      setSavedSite(normalizeSiteConfig(st.content.site));
+      setSavedHome(safeHome(st.content.settings.home));
+    } catch {
+      // best effort — the error toast already tells the user to refresh / retry
+    }
+  };
+
   /* ---- Save -------------------------------------------------------------- */
   const saveSite = async (options: SaveOptions = {}): Promise<boolean> => {
     if (savingRef.current) return false;
@@ -319,6 +363,25 @@ export default function StudioApp() {
       if (contentNow) {
         const visible = getVisibleRecords(nextSite, contentNow);
         const visibleIds = new Set(visible.map((record) => record.id));
+        const visibleSpeciesIds = new Set(
+          applyHiddenSpecies([...SPECIES_CATALOG, ...contentNow.species], nextSite).map(
+            (item) => item.id,
+          ),
+        );
+        // Drop stale references to deleted photos / species before every save
+        // (also covers retries after a partially failed cascade delete).
+        nextSite = {
+          ...nextSite,
+          photoOrder: nextSite.photoOrder.filter((id) => visibleIds.has(id)),
+          speciesOrder: nextSite.speciesOrder.filter((id) => visibleSpeciesIds.has(id)),
+          recentSpecies: nextSite.recentSpecies.filter((id) => visibleSpeciesIds.has(id)),
+          speciesCovers: Object.fromEntries(
+            Object.entries(nextSite.speciesCovers).filter(
+              ([speciesId, recordId]) =>
+                visibleSpeciesIds.has(speciesId) && visibleIds.has(recordId),
+            ),
+          ),
+        };
         const rawHero = nextSite.heroSlides.filter((id) => visibleIds.has(id));
         if (rawHero.length > 0) {
           nextSite = { ...nextSite, heroSlides: rawHero };
@@ -670,7 +733,7 @@ export default function StudioApp() {
     if (editing.isSample) {
       if (draft.photo) {
         throw new Error(
-          '内置示例照片不支持在此替换图片。可以上传一张新照片，再在照片列表中隐藏旧示例；原图和目录号保持不变。',
+          '内置示例照片不支持在此替换图片。可以上传一张新照片，再在照片列表中删除旧示例（可恢复）；原图和目录号保持不变。',
         );
       }
       if (draft.newSpecies) {
@@ -731,92 +794,270 @@ export default function StudioApp() {
     }
   };
 
-  const hideSample = (record: SightingRecord) => {
-    const prev = siteRef.current;
-    if (prev.hiddenSampleIds.includes(record.id)) return;
-    const nextSite: SiteConfig = {
-      ...prev,
-      hiddenSampleIds: [...prev.hiddenSampleIds, record.id],
-      heroSlides: prev.heroSlides.filter((id) => id !== record.id),
-    };
-    setSite(normalizeSiteConfig(nextSite));
-    if (homeRef.current.heroRecordId === record.id) {
-      setHome({ ...homeRef.current, heroRecordId: null });
-    }
-    pushToast(
-      'info',
-      `已隐藏示例照片 No.${record.catalogNo}；公开站点将不再显示它，保存后生效。可在「显示已隐藏」中恢复。`,
-    );
-  };
-
-  const unhideSample = (record: SightingRecord) => {
-    const prev = siteRef.current;
-    setSite(
-      normalizeSiteConfig({
-        ...prev,
-        hiddenSampleIds: prev.hiddenSampleIds.filter((id) => id !== record.id),
-      }),
-    );
-    pushToast(
-      'info',
-      `已取消隐藏示例照片 No.${record.catalogNo}；保存后公开站点会重新显示它（不会自动回到轮播）。`,
-    );
-  };
-
-  const deleteRemote = async (record: SightingRecord) => {
-    if (busyPhotoId) return;
+  /* ---- Photo delete / restore (auto-save) -------------------------------- */
+  const deleteSample = async (record: SightingRecord) => {
+    if (busyPhotoId || busySpeciesId) return;
     const speciesName = viewRef.current?.speciesById.get(record.speciesId)?.name ?? '未知鸟种';
+    const speciesDeleted = siteRef.current.hiddenSpeciesIds.includes(record.speciesId);
     if (
       !window.confirm(
-        `确认删除照片 No.${record.catalogNo}「${speciesName}」吗？\n\n照片文件与这条记录会从本地数据中移除，无法恢复；相关的轮播、封面与排序引用会自动清理。`,
+        `删除示例照片 No.${record.catalogNo}「${speciesName}」？\n\n内置示例原图随程序附带，删除后会从公开图集、首页、计数中移除；可在「已删除的示例」恢复。删除后可一键同步到网页。${speciesDeleted ? '\n\n注意：该鸟种的词条目前也处于已删除状态，恢复词条后照片才会重新显示。' : ''}`,
       )
     ) {
       return;
     }
     setBusyPhotoId(record.id);
     try {
-      await studioApi.deleteStudioSighting(record.id);
-      const st = await studioApi.getStudioState();
-      const freshSite = normalizeSiteConfig(st.content.site);
-      const freshHome = safeHome(st.content.settings.home);
-      const prevSite = siteRef.current;
+      const prevSite = normalizeSiteConfig(siteRef.current);
+      const baseSite: SiteConfig = {
+        ...prevSite,
+        hiddenSampleIds: Array.from(new Set([...prevSite.hiddenSampleIds, record.id])),
+      };
+      const { site: nextSite, home: nextHome } = withoutRecordRefs(
+        baseSite,
+        homeRef.current,
+        [record.id],
+      );
+      const normalized = normalizeSiteConfig(nextSite);
+      setSite(normalized);
+      setHome(nextHome);
+      const saved = await saveSite({
+        site: normalized,
+        home: nextHome,
+        message: speciesDeleted
+          ? `示例照片 No.${record.catalogNo} 已删除并保存到本地，可一键同步到网页；其词条仍处于已删除状态。`
+          : `示例照片 No.${record.catalogNo} 已删除并保存到本地，可一键同步到网页；可在「已删除的示例」中恢复。`,
+      });
+      if (!saved) {
+        pushToast('error', '示例照片已从当前草稿删除，但保存失败；请点击「保存更改」重试。');
+      }
+    } finally {
+      setBusyPhotoId(null);
+    }
+  };
+
+  const restoreSample = async (record: SightingRecord) => {
+    if (busyPhotoId || busySpeciesId) return;
+    setBusyPhotoId(record.id);
+    try {
+      const prevSite = normalizeSiteConfig(siteRef.current);
+      const nextSite = normalizeSiteConfig({
+        ...prevSite,
+        hiddenSampleIds: prevSite.hiddenSampleIds.filter((id) => id !== record.id),
+      });
+      const speciesDeleted = nextSite.hiddenSpeciesIds.includes(record.speciesId);
+      setSite(nextSite);
+      const saved = await saveSite({
+        site: nextSite,
+        home: homeRef.current,
+        message: speciesDeleted
+          ? `示例照片 No.${record.catalogNo} 已恢复并保存到本地；其词条仍处于已删除状态，恢复词条后照片才会重新显示。`
+          : `示例照片 No.${record.catalogNo} 已恢复并保存到本地，可一键同步到网页（不会自动回到首页轮播）。`,
+      });
+      if (!saved) {
+        pushToast('error', '示例照片已从当前草稿恢复，但保存失败；请点击「保存更改」重试。');
+      }
+    } finally {
+      setBusyPhotoId(null);
+    }
+  };
+
+  const deleteRemote = async (record: SightingRecord) => {
+    if (busyPhotoId || busySpeciesId) return;
+    const speciesName = viewRef.current?.speciesById.get(record.speciesId)?.name ?? '未知鸟种';
+    if (
+      !window.confirm(
+        `删除上传照片 No.${record.catalogNo}「${speciesName}」？\n\n照片文件与这条记录会从本地数据中永久移除，无法恢复；相关的轮播、封面与排序引用会自动清理。删除后会立即保存到本地，可一键同步到网页。`,
+      )
+    ) {
+      return;
+    }
+    setBusyPhotoId(record.id);
+    try {
+      try {
+        await studioApi.deleteStudioSighting(record.id);
+      } catch (error) {
+        pushToast('error', `删除照片失败：${errorText(error)}`);
+        return;
+      }
+      const prevSite = normalizeSiteConfig(siteRef.current);
       const prevHome = homeRef.current;
       const hadRefs =
         prevSite.photoOrder.includes(record.id) ||
         prevSite.heroSlides.includes(record.id) ||
         Object.values(prevSite.speciesCovers).includes(record.id) ||
         prevHome.heroRecordId === record.id;
-      const nextCovers: Record<string, string> = {};
-      for (const [speciesId, photoId] of Object.entries(prevSite.speciesCovers)) {
-        if (photoId !== record.id) nextCovers[speciesId] = photoId;
-      }
-      const nextSite = normalizeSiteConfig({
-        ...prevSite,
-        photoOrder: prevSite.photoOrder.filter((id) => id !== record.id),
-        heroSlides: prevSite.heroSlides.filter((id) => id !== record.id),
-        speciesCovers: nextCovers,
-      });
-      const nextHome =
-        prevHome.heroRecordId === record.id
-          ? { ...prevHome, heroRecordId: null }
-          : prevHome;
-      setContent(st.content);
-      setGithub(st.github);
-      setSync(st.sync);
-      setSavedSite(freshSite);
-      setSavedHome(freshHome);
+      const { site: nextSite, home: nextHome } = withoutRecordRefs(prevSite, prevHome, [record.id]);
       setSite(nextSite);
       setHome(nextHome);
-      pushToast(
-        'success',
-        hadRefs
-          ? `已删除照片 No.${record.catalogNo}，并清理了相关轮播 / 封面 / 排序引用；请点击「保存更改」写入站点配置。`
-          : `已删除照片 No.${record.catalogNo}。`,
-      );
-    } catch (error) {
-      pushToast('error', `删除失败：${errorText(error)}`);
+      const saved = await saveSite({
+        site: nextSite,
+        home: nextHome,
+        message: `照片 No.${record.catalogNo} 已删除并保存到本地，可一键同步到网页${hadRefs ? '；相关轮播 / 封面 / 排序引用已清理' : ''}。`,
+      });
+      if (saved) {
+        await reloadAfterMutation();
+      } else {
+        pushToast('error', '照片文件已删除，但本地站点配置保存失败；请点击「保存更改」重试。');
+        await refreshContentKeepingDraft();
+      }
     } finally {
       setBusyPhotoId(null);
+    }
+  };
+
+  /* ---- Species delete / restore (cascade photos + refs, auto-save) -------- */
+  const deleteSpecies = async (species: BirdSpecies) => {
+    if (busySpeciesId || busyPhotoId || savingRef.current) return;
+    const viewNow = viewRef.current;
+    const siteNow = normalizeSiteConfig(siteRef.current);
+    const contentNow = contentRef.current;
+    if (!viewNow || !contentNow) return;
+    const isBuiltin = SPECIES_CATALOG.some((item) => item.id === species.id);
+    const sampleRecords = SAMPLE_SIGHTINGS.filter(
+      (record) => (siteNow.sampleOverrides[record.id]?.speciesId ?? record.speciesId) === species.id,
+    );
+    const remoteRecords = contentNow.sightings.filter((record) => record.speciesId === species.id);
+    const alreadyDeletedSamples = sampleRecords.filter((record) =>
+      siteNow.hiddenSampleIds.includes(record.id),
+    ).length;
+    const processed = [
+      sampleRecords.length
+        ? `内置示例 ${sampleRecords.length} 张（加入「已删除的示例」，可单独恢复）`
+        : null,
+      remoteRecords.length ? `远端上传 ${remoteRecords.length} 张（彻底删除，无法恢复）` : null,
+    ].filter(Boolean);
+    const photosLine = processed.length
+      ? `该鸟种名下有 ${sampleRecords.length + remoteRecords.length} 张照片将一并处理：${processed.join('；')}。`
+      : '该鸟种名下目前没有照片。';
+    const recoverLine = isBuiltin
+      ? '内置词条可恢复，但照片不会随词条自动恢复（示例可在「已删除的示例」中逐张恢复）。'
+      : '自定义词条删除后不可恢复（含其上传图片文件）。';
+    if (
+      !window.confirm(
+        `确认${isBuiltin ? '删除' : '永久删除'}${isBuiltin ? '内置' : '自定义'}词条「${species.name}」？\n\n${photosLine}${alreadyDeletedSamples > 0 ? `（其中 ${alreadyDeletedSamples} 张示例此前已删除）` : ''}\n\n轮播、封面、照片顺序、最近收录、图鉴排序与词条覆盖中的引用会一并清理。\n\n${recoverLine}\n\n删除后会立即保存到本地，可一键同步到网页。`,
+      )
+    ) {
+      return;
+    }
+    setBusySpeciesId(species.id);
+    try {
+      // 1) Remote photos of this species are deleted for real (files removed).
+      for (const record of remoteRecords) {
+        try {
+          await studioApi.deleteStudioSighting(record.id);
+        } catch (error) {
+          if (error instanceof StudioApiError && error.status === 404) continue;
+          pushToast(
+            'error',
+            `删除照片 No.${record.catalogNo} 失败：${errorText(error)}。已中止，词条尚未删除，请刷新后重试。`,
+          );
+          await refreshSnapshot();
+          return;
+        }
+      }
+
+      // 2) Build the cleaned draft: hide samples + species, drop all references.
+      const removedRecordIds = [
+        ...sampleRecords.map((record) => record.id),
+        ...remoteRecords.map((record) => record.id),
+      ];
+      const cleaned = withoutSpeciesRefs(siteNow, homeRef.current, species.id, removedRecordIds);
+      let nextSite: SiteConfig = {
+        ...cleaned.site,
+        hiddenSampleIds: Array.from(
+          new Set([...cleaned.site.hiddenSampleIds, ...sampleRecords.map((record) => record.id)]),
+        ),
+      };
+      nextSite = isBuiltin
+        ? {
+            ...nextSite,
+            hiddenSpeciesIds: Array.from(new Set([...nextSite.hiddenSpeciesIds, species.id])),
+          }
+        : {
+            ...nextSite,
+            hiddenSpeciesIds: nextSite.hiddenSpeciesIds.filter((id) => id !== species.id),
+          };
+      nextSite = normalizeSiteConfig(nextSite);
+      const nextHome = cleaned.home;
+
+      // 3) Custom entries are hard-deleted from custom-species.json after their photos.
+      if (!isBuiltin) {
+        try {
+          await studioApi.deleteStudioSpecies(species.id);
+        } catch (error) {
+          pushToast('error', `删除自定义词条失败：${errorText(error)}`);
+          await refreshSnapshot();
+          return;
+        }
+      }
+
+      // 4) Apply the draft and persist site + home immediately.
+      setSite(nextSite);
+      setHome(nextHome);
+      const saved = await saveSite({
+        site: nextSite,
+        home: nextHome,
+        message: isBuiltin
+          ? `词条「${species.name}」已删除并保存到本地，可一键同步到网页；可在「物种词条 → 显示已删除词条」中恢复（照片不自动恢复）。`
+          : `自定义词条「${species.name}」已永久删除并保存到本地，可一键同步到网页。`,
+      });
+
+      if (saved) {
+        await reloadAfterMutation();
+      } else {
+        pushToast(
+          'error',
+          isBuiltin
+            ? '词条的照片已处理，但本地站点配置保存失败；请点击「保存更改」重试，或刷新数据后再试。'
+            : '自定义词条及照片已从本地内容删除，但站点配置保存失败；请点击「保存更改」重试，或刷新数据后再试。',
+        );
+        await refreshContentKeepingDraft();
+      }
+
+      // Move the editor away from the deleted entry.
+      const nextSelected = viewNow.species.find((item) => item.id !== species.id)?.id ?? null;
+      setUiState((prev) =>
+        prev.selectedSpeciesId === species.id
+          ? { ...prev, selectedSpeciesId: nextSelected, speciesQuery: '' }
+          : prev,
+      );
+    } finally {
+      setBusySpeciesId(null);
+    }
+  };
+
+  const restoreSpecies = async (species: BirdSpecies) => {
+    if (busySpeciesId || busyPhotoId || savingRef.current) return;
+    if (!siteRef.current.hiddenSpeciesIds.includes(species.id)) return;
+    setBusySpeciesId(species.id);
+    try {
+      const prev = normalizeSiteConfig(siteRef.current);
+      const speciesOverrides = { ...prev.speciesOverrides };
+      delete speciesOverrides[species.id];
+      const speciesOrder =
+        prev.speciesOrder.length > 0 && !prev.speciesOrder.includes(species.id)
+          ? [...prev.speciesOrder, species.id]
+          : prev.speciesOrder;
+      const nextSite = normalizeSiteConfig({
+        ...prev,
+        hiddenSpeciesIds: prev.hiddenSpeciesIds.filter((id) => id !== species.id),
+        speciesOverrides,
+        speciesOrder,
+      });
+      setSite(nextSite);
+      const saved = await saveSite({
+        site: nextSite,
+        home: homeRef.current,
+        message: `词条「${species.name}」已恢复为待收集并保存到本地，可一键同步到网页；照片不会自动恢复，可在「照片 → 显示已删除的示例」中恢复。`,
+      });
+      if (!saved) {
+        pushToast('error', '词条已从当前草稿恢复，但保存失败；请点击「保存更改」重试。');
+      } else {
+        await reloadAfterMutation();
+      }
+    } finally {
+      setBusySpeciesId(null);
     }
   };
 
@@ -1056,8 +1297,8 @@ export default function StudioApp() {
               onSiteChange={setSite}
               onOpenModal={(options) => setPhotoModal(options)}
               onDeleteRemote={(record) => void deleteRemote(record)}
-              onHideSample={hideSample}
-              onUnhideSample={unhideSample}
+              onDeleteSample={(record) => void deleteSample(record)}
+              onRestoreSample={(record) => void restoreSample(record)}
               busyPhotoId={busyPhotoId}
               onNavigate={goPage}
             />
@@ -1070,9 +1311,12 @@ export default function StudioApp() {
               ui={ui}
               dirty={dirty}
               saving={saving}
+              speciesBusy={busySpeciesId !== null}
               onUi={setUi}
               onSiteChange={setSite}
               onSave={saveSite}
+              onDeleteSpecies={deleteSpecies}
+              onRestoreSpecies={restoreSpecies}
               onNavigate={goPage}
             />
           ) : null}

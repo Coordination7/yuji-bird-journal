@@ -1,93 +1,6 @@
 {
-  "sightings": [
-    {
-      "id": "rec-dfa4d67e-06c9-49f4-a184-18f308c667cf",
-      "catalogNo": "018",
-      "speciesId": "custom-mxxdh6yw-buki",
-      "title": "观鸟图鉴 · 象湖湿地公园",
-      "note": "",
-      "date": "2025-06-03T17:44",
-      "location": {
-        "province": "江西",
-        "city": "南昌",
-        "site": "象湖湿地公园"
-      },
-      "exif": {
-        "camera": "Nikon D800E",
-        "lens": "200.0-500.0 mm f/5.6",
-        "focalLength": "500 mm",
-        "aperture": "f/7.1",
-        "shutter": "1/400 s",
-        "exposureCompensation": "0.0 EV",
-        "exposureProgram": "快门优先",
-        "meteringMode": "矩阵测光",
-        "whiteBalance": "自动 (AWB)",
-        "colorSpace": "sRGB",
-        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
-        "iso": 2500,
-        "pixelWidth": 2200,
-        "pixelHeight": 1468,
-        "fileSize": 469144
-      },
-      "tags": [],
-      "image": {
-        "small": "uploads/rec-dfa4d67e-06c9-49f4-a184-18f308c667cf-3888257664-thumb.webp",
-        "large": "uploads/rec-dfa4d67e-06c9-49f4-a184-18f308c667cf-3888257664-full.webp",
-        "width": 2200,
-        "height": 1468
-      },
-      "isSample": false,
-      "createdAt": 1797863027117
-    },
-    {
-      "id": "rec-709d155a-9133-40af-affc-38c3ec0c96fa",
-      "catalogNo": "019",
-      "speciesId": "chinese-blackbird",
-      "title": "观鸟图鉴 · 烈士公园",
-      "note": "",
-      "date": "2026-02-03T09:00",
-      "location": {
-        "province": "广东",
-        "city": "广州",
-        "site": "烈士公园"
-      },
-      "exif": {
-        "camera": "Nikon Z63",
-        "lens": "NIKKOR Z 180-600mm f5.6-6.3 VR",
-        "colorSpace": "sRGB",
-        "pixelWidth": 2200,
-        "pixelHeight": 1467,
-        "fileSize": 396988
-      },
-      "tags": [],
-      "image": {
-        "small": "uploads/rec-709d155a-9133-40af-affc-38c3ec0c96fa-e785cbb1df-thumb.webp",
-        "large": "uploads/rec-709d155a-9133-40af-affc-38c3ec0c96fa-e785cbb1df-full.webp",
-        "width": 2200,
-        "height": 1467
-      },
-      "isSample": false,
-      "createdAt": 1797863705047
-    }
-  ],
-  "species": [
-    {
-      "id": "custom-mxxdh6yw-buki",
-      "name": "画眉",
-      "englishName": "—",
-      "latinName": "—",
-      "group": "鸣禽",
-      "order": "—",
-      "family": "—",
-      "residency": "留鸟",
-      "iucn": "LC",
-      "protection": "国家二级",
-      "endemic": false,
-      "length": "—",
-      "habitat": "—",
-      "description": "这是一位新朋友，还没有写下更多介绍。"
-    }
-  ],
+  "sightings": [],
+  "species": [],
   "settings": {
     "home": {
       "heroRecordId": null,
@@ -99,30 +12,9 @@
     "version": 1,
     "speciesOverrides": {},
     "sampleOverrides": {},
-    "hiddenSampleIds": [
-      "sighting-017",
-      "sighting-016",
-      "sighting-015",
-      "sighting-014",
-      "sighting-013",
-      "sighting-012",
-      "sighting-011",
-      "sighting-010",
-      "sighting-009",
-      "sighting-008",
-      "sighting-007",
-      "sighting-006",
-      "sighting-005",
-      "sighting-004",
-      "sighting-003",
-      "sighting-002",
-      "sighting-001"
-    ],
+    "hiddenSampleIds": [],
     "speciesOrder": [],
-    "photoOrder": [
-      "rec-dfa4d67e-06c9-49f4-a184-18f308c667cf",
-      "rec-709d155a-9133-40af-affc-38c3ec0c96fa"
-    ],
+    "photoOrder": [],
     "heroSlides": [],
     "recentSpecies": [],
     "speciesCovers": {},

@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -32,10 +33,17 @@ export interface SpeciesEditorPageProps {
   ui: StudioUiState;
   dirty: boolean;
   saving: boolean;
+  /** A species delete/restore request (including photo cleanup) is in flight. */
+  speciesBusy: boolean;
   onUi: (patch: Partial<StudioUiState>) => void;
   onSiteChange: (next: SiteConfig) => void;
   onSave: (options?: SaveOptions) => Promise<boolean>;
-  onNavigate: (page: StudioPage, options?: { orderTab?: OrderTab }) => void;
+  onDeleteSpecies: (species: BirdSpecies) => void | Promise<void>;
+  onRestoreSpecies: (species: BirdSpecies) => void | Promise<void>;
+  onNavigate: (
+    page: StudioPage,
+    options?: { orderTab?: OrderTab; showHidden?: boolean },
+  ) => void;
 }
 
 const IUCN_CODES: IucnCode[] = ['LC', 'NT', 'VU', 'EN'];
@@ -46,9 +54,12 @@ export default function SpeciesEditorPage({
   ui,
   dirty,
   saving,
+  speciesBusy,
   onUi,
   onSiteChange,
   onSave,
+  onDeleteSpecies,
+  onRestoreSpecies,
   onNavigate,
 }: SpeciesEditorPageProps) {
   const activeId =
@@ -61,32 +72,47 @@ export default function SpeciesEditorPage({
     : undefined;
   const sightings = withSightings?.sightings ?? [];
   const orderIndex = view.species.findIndex((item) => item.id === activeId);
+  const selectedIsDeleted = activeId ? view.hiddenSpeciesIds.has(activeId) : false;
+  const deletedSampleCount = activeId
+    ? view.hiddenRecords.filter((record) => record.speciesId === activeId).length
+    : 0;
   const modified = activeId ? isSpeciesModified(site, activeId) : false;
   const isCustom = activeId ? !SPECIES_CATALOG.some((item) => item.id === activeId) : false;
   const customCount = view.species.filter(
     (item) => !SPECIES_CATALOG.some((base) => base.id === item.id),
   ).length;
+  const builtinVisibleCount = view.species.length - customCount;
+  const deletedCount = view.deletedSpecies.length;
   const modifiedCount = view.species.filter((item) => isSpeciesModified(site, item.id)).length;
 
   const query = ui.speciesQuery.trim().toLowerCase();
-  const filteredSpecies = useMemo(() => {
-    if (!query) return view.species;
-    return view.species.filter((item) =>
-      [
-        item.name,
-        item.englishName,
-        item.latinName,
-        item.group,
-        item.order,
-        item.family,
-        item.residency,
-        item.iucn,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [view.species, query]);
+  const matchesSpeciesQuery = (item: BirdSpecies) =>
+    !query ||
+    [
+      item.name,
+      item.englishName,
+      item.latinName,
+      item.group,
+      item.order,
+      item.family,
+      item.residency,
+      item.iucn,
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(query);
+  const filteredVisible = useMemo(
+    () => view.species.filter(matchesSpeciesQuery),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.species, query],
+  );
+  const filteredDeleted = useMemo(
+    () => view.deletedSpecies.filter(matchesSpeciesQuery),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.deletedSpecies, query],
+  );
+  const listEmpty =
+    filteredVisible.length === 0 && (!ui.showDeletedSpecies || filteredDeleted.length === 0);
 
   const updateField = <K extends keyof BirdSpecies>(key: K, value: BirdSpecies[K]) => {
     if (!species) return;
@@ -160,12 +186,12 @@ export default function SpeciesEditorPage({
             <div>
               <span className="st-card-kicker">CATALOGUE</span>
               <h3>
-                全部物种
+                物种词条
                 <span className="st-count-pill">{view.species.length}</span>
               </h3>
             </div>
             <span className="species-list-meta">
-              内置 {SPECIES_CATALOG.length} · 自定义 {customCount}
+              内置 {builtinVisibleCount} · 自定义 {customCount}
             </span>
           </header>
           <div className="st-search species-search">
@@ -188,26 +214,58 @@ export default function SpeciesEditorPage({
               </button>
             ) : null}
           </div>
+          {deletedCount > 0 ? (
+            <label className="st-check species-deleted-toggle">
+              <input
+                type="checkbox"
+                checked={ui.showDeletedSpecies}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  onUi({
+                    showDeletedSpecies: checked,
+                    ...(!checked && selectedIsDeleted ? { selectedSpeciesId: null } : {}),
+                  });
+                }}
+              />
+              <span>显示已删除词条（{deletedCount}）</span>
+            </label>
+          ) : null}
           <div className="species-list-scroll">
-            {filteredSpecies.length === 0 ? (
+            {listEmpty ? (
               <EmptyState
                 compact
                 icon={Search}
-                title="没有匹配的物种"
-                text="换个关键词试试，或清空搜索。"
+                title={query ? '没有匹配的物种' : '没有可见的物种词条'}
+                text={
+                  query
+                    ? '换个关键词试试，或清空搜索。'
+                    : deletedCount > 0
+                      ? '可见词条已全部删除，可勾选上方「显示已删除词条」后恢复。'
+                      : '还没有物种词条。'
+                }
                 action={
-                  <button
-                    type="button"
-                    className="st-btn st-btn--ghost st-btn--sm"
-                    onClick={() => onUi({ speciesQuery: '' })}
-                  >
-                    清空搜索
-                  </button>
+                  query ? (
+                    <button
+                      type="button"
+                      className="st-btn st-btn--ghost st-btn--sm"
+                      onClick={() => onUi({ speciesQuery: '' })}
+                    >
+                      清空搜索
+                    </button>
+                  ) : deletedCount > 0 && !ui.showDeletedSpecies ? (
+                    <button
+                      type="button"
+                      className="st-btn st-btn--ghost st-btn--sm"
+                      onClick={() => onUi({ showDeletedSpecies: true })}
+                    >
+                      显示已删除词条
+                    </button>
+                  ) : undefined
                 }
               />
             ) : (
               <ul className="species-list">
-                {filteredSpecies.map((item) => {
+                {filteredVisible.map((item) => {
                   const active = item.id === activeId;
                   const modifiedItem = isSpeciesModified(site, item.id);
                   const count =
@@ -248,12 +306,54 @@ export default function SpeciesEditorPage({
                     </li>
                   );
                 })}
+                {ui.showDeletedSpecies && filteredDeleted.length > 0 ? (
+                  <li className="species-list-divider" aria-hidden="true">
+                    已删除词条 · {filteredDeleted.length}
+                  </li>
+                ) : null}
+                {ui.showDeletedSpecies
+                  ? filteredDeleted.map((item) => {
+                      const active = item.id === activeId;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            className={`species-list-item species-list-item--deleted${active ? ' is-active' : ''}`}
+                            onClick={() => onUi({ selectedSpeciesId: item.id })}
+                            aria-pressed={active}
+                            data-species-id={item.id}
+                            data-deleted="true"
+                          >
+                            <span className="species-list-icon" aria-hidden="true">
+                              {item.name.slice(0, 1)}
+                            </span>
+                            <span className="species-list-text">
+                              <span className="species-list-name">{item.name}</span>
+                              <span className="species-list-latin">{item.latinName}</span>
+                            </span>
+                            <span className="species-list-side">
+                              <span className="species-list-group">{item.group}</span>
+                              <span className="species-list-count species-list-count--deleted">
+                                已删除
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })
+                  : null}
               </ul>
             )}
           </div>
           <footer className="species-list-foot">
             <span>
               已修改 <strong>{modifiedCount}</strong> 个词条
+              {deletedCount > 0 ? (
+                <>
+                  {' '}
+                  · 已删除 <strong className="is-danger">{deletedCount}</strong> 个
+                </>
+              ) : null}
             </span>
             <span className="species-list-foot-hint">点击左侧物种切换</span>
           </footer>
@@ -265,7 +365,9 @@ export default function SpeciesEditorPage({
               <header className="species-editor-head">
                 <div className="species-editor-title">
                   <span className="st-card-kicker">
-                    SPECIES ENTRY · {String(orderIndex + 1).padStart(2, '0')} / {view.species.length}
+                    {selectedIsDeleted
+                      ? 'SPECIES ENTRY · 已删除的内置词条'
+                      : `SPECIES ENTRY · ${String(orderIndex + 1).padStart(2, '0')} / ${view.species.length}`}
                   </span>
                   <h3>
                     {species.name}
@@ -275,22 +377,62 @@ export default function SpeciesEditorPage({
                     {species.englishName || '—'} · {species.group} · {species.order} / {species.family}
                   </p>
                   <div className="species-editor-badges">
-                    {modified ? (
-                      <Badge tone="accent" dot>
-                        已修改
-                      </Badge>
+                    {selectedIsDeleted ? (
+                      <>
+                        <Badge tone="danger" dot>
+                          已删除
+                        </Badge>
+                        <Badge tone="neutral">内置物种</Badge>
+                        <Badge tone="muted">不显示在公开图鉴、首页与统计中</Badge>
+                      </>
                     ) : (
-                      <Badge tone="muted">默认内容</Badge>
+                      <>
+                        {modified ? (
+                          <Badge tone="accent" dot>
+                            已修改
+                          </Badge>
+                        ) : (
+                          <Badge tone="muted">默认内容</Badge>
+                        )}
+                        {isCustom ? (
+                          <Badge tone="gold">自定义物种</Badge>
+                        ) : (
+                          <Badge tone="neutral">内置物种</Badge>
+                        )}
+                        <Badge tone="pine">
+                          {sightings.length > 0 ? `已收录 ${sightings.length} 张` : '待收集'}
+                        </Badge>
+                        <Badge tone="neutral">图鉴排序 #{orderIndex + 1}</Badge>
+                      </>
                     )}
-                    {isCustom ? <Badge tone="gold">自定义物种</Badge> : <Badge tone="neutral">内置物种</Badge>}
-                    <Badge tone="pine">
-                      {sightings.length > 0 ? `已收录 ${sightings.length} 张` : '待收集'}
-                    </Badge>
-                    <Badge tone="neutral">图鉴排序 #{orderIndex + 1}</Badge>
                   </div>
                 </div>
               </header>
 
+              {selectedIsDeleted ? (
+                <div className="species-editor-body">
+                  <div className="species-deleted-panel" role="status">
+                    <span className="species-deleted-icon" aria-hidden="true">
+                      <Trash2 size={22} />
+                    </span>
+                    <div className="species-deleted-copy">
+                      <span className="st-mini-label">DELETED SPECIES ENTRY</span>
+                      <strong>词条「{species.name}」已从站点删除</strong>
+                      <p>
+                        它不会出现在公开图鉴、首页「最近收录」、搜索、地图与统计中；图鉴编号会由剩余可见物种重新排列。
+                      </p>
+                      <p>
+                        {deletedSampleCount > 0
+                          ? `删除时已将它名下的 ${deletedSampleCount} 张示例照片一并移入「已删除的示例」；词条恢复后，照片不会自动回来。`
+                          : '删除时已一并处理它的照片：远端上传照片已彻底删除，内置示例原图仍随程序保留。'}
+                      </p>
+                      <p>
+                        恢复词条后，它会回到图鉴的待收集列表（若仍有照片则自动成为已收录）；之前对词条的覆盖修改不会恢复。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="species-editor-body">
                 <div className="species-cover-panel">
                   <div className="species-cover-thumb">
@@ -527,8 +669,8 @@ export default function SpeciesEditorPage({
                       <h4>词条状态</h4>
                       <p>
                         {isCustom
-                          ? '自定义物种来自上传照片时新建的鸟种；恢复默认会回到创建时的内容。'
-                          : '恢复默认会删除该物种在 site.speciesOverrides 中的覆盖，回到随包内置的词条。'}
+                          ? '自定义物种来自上传照片时新建的鸟种；恢复默认会回到创建时的内容。删除自定义词条会永久移除词条及其照片，无法恢复。'
+                          : '恢复默认会删除该物种在 site.speciesOverrides 中的覆盖，回到随包内置的词条。删除内置词条会把它及其照片从站点移除，可在「已删除词条」中恢复（照片不自动恢复）。'}
                       </p>
                     </div>
                   </div>
@@ -546,12 +688,54 @@ export default function SpeciesEditorPage({
                       )}
                     </div>
                   </div>
+                  <p className="species-delete-note">
+                    <Trash2 size={12} aria-hidden="true" />
+                    删除词条会立即保存到本地，可一键同步到网页。内置词条可恢复（照片不自动恢复）；自定义词条永久删除且不可恢复。
+                  </p>
                 </div>
               </div>
+              )}
 
+              {selectedIsDeleted ? (
+                <footer className="species-editor-foot species-editor-foot--deleted">
+                  <div className="species-foot-note">
+                    <span className="st-deleted-dot" aria-hidden="true" />
+                    已删除的内置词条可随时恢复；照片不会自动恢复
+                  </div>
+                  <div className="species-foot-actions">
+                    <button
+                      type="button"
+                      className="st-btn st-btn--outline"
+                      onClick={() => onNavigate('photos', { showHidden: true })}
+                    >
+                      <ImageIcon size={14} aria-hidden="true" />
+                      去恢复照片
+                    </button>
+                    <button
+                      type="button"
+                      className="st-btn st-btn--primary"
+                      onClick={() => void onRestoreSpecies(species)}
+                      disabled={speciesBusy || saving}
+                      title="把词条恢复到图鉴（照片不会自动恢复）"
+                    >
+                      {speciesBusy || saving ? (
+                        <Spinner size={15} />
+                      ) : (
+                        <RotateCcw size={15} aria-hidden="true" />
+                      )}
+                      {speciesBusy || saving ? '正在恢复…' : '恢复词条'}
+                    </button>
+                  </div>
+                </footer>
+              ) : (
               <footer className="species-editor-foot">
                 <div className="species-foot-note">
-                  {dirty ? (
+                  {speciesBusy ? (
+                    <>
+                      <Spinner size={12} />
+                      正在处理词条与照片…
+                    </>
+                  ) : dirty ? (
                     <>
                       <span className="st-dirty-dot" aria-hidden="true" />
                       有未保存的修改
@@ -563,9 +747,27 @@ export default function SpeciesEditorPage({
                 <div className="species-foot-actions">
                   <button
                     type="button"
+                    className="st-btn st-btn--danger-ghost species-delete-btn"
+                    onClick={() => void onDeleteSpecies(species)}
+                    disabled={saving || speciesBusy}
+                    title={
+                      isCustom
+                        ? '永久删除自定义词条及其全部照片（不可恢复）'
+                        : '删除内置词条（可恢复；照片不会自动恢复）'
+                    }
+                  >
+                    {speciesBusy ? (
+                      <Spinner size={14} />
+                    ) : (
+                      <Trash2 size={14} aria-hidden="true" />
+                    )}
+                    {speciesBusy ? '正在删除…' : '删除词条'}
+                  </button>
+                  <button
+                    type="button"
                     className="st-btn st-btn--outline"
                     onClick={() => void handleReset()}
-                    disabled={!modified || saving}
+                    disabled={!modified || saving || speciesBusy}
                     title={modified ? '移除此词条的自定义修改，恢复默认内容' : '当前已是默认内容'}
                   >
                     <RotateCcw size={14} aria-hidden="true" />
@@ -575,7 +777,7 @@ export default function SpeciesEditorPage({
                     type="button"
                     className="st-btn st-btn--primary"
                     onClick={() => void handleSave()}
-                    disabled={saving || !dirty}
+                    disabled={saving || speciesBusy || !dirty}
                     title={dirty ? '保存词条及当前所有未保存的更改到本地' : '当前没有未保存的修改'}
                   >
                     {saving ? <Spinner size={15} /> : <Save size={15} aria-hidden="true" />}
@@ -583,12 +785,13 @@ export default function SpeciesEditorPage({
                   </button>
                 </div>
               </footer>
+              )}
             </>
           ) : (
             <EmptyState
               icon={BookOpen}
               title="从左侧选择一个物种"
-              text="选中后即可编辑它的名称、分类、保护级别、栖息地与简介。"
+              text="选中后即可编辑它的名称、分类、保护级别、栖息地与简介，也可以删除或恢复词条。"
             />
           )}
         </section>

@@ -67,8 +67,8 @@
 
 桌面端把“编辑网站”做成了一个独立工作台：**编辑只写本机，点「一键同步到网页」才会发布**。除了照片，它还补齐了浏览器后台没有的整站编辑能力：
 
-- **照片**：内置示例与上传照片统一管理；新增 / 编辑 / 删除 / 隐藏；示例照片可改备注、时间、地点、鸟种（图片保持内置）；调整全局照片顺序。
-- **物种词条**：35 个内置物种 + 自定义物种的全部字段（中英文名、学名、分类、居留型、IUCN、保护级别、体长、栖息地、简介）都能改；可恢复内置词条。修改写进 `site.speciesOverrides`，图鉴、物种页、分享卡片同步生效。
+- **照片**：内置示例与上传照片统一管理；新增 / 编辑 / **删除**；内置示例可改备注、时间、地点、鸟种（图片保持内置），删除后在「已删除的示例」中可恢复；上传照片删除会同时移除文件；调整全局照片顺序。
+- **物种词条**：35 个内置物种 + 自定义物种的全部字段（中英文名、学名、分类、居留型、IUCN、保护级别、体长、栖息地、简介）都能改；可恢复内置词条；**可删除词条**——内置词条软删除并可恢复、自定义词条永久删除，均联动处理该鸟种名下的照片与页面引用。修改写进 `site.speciesOverrides`，图鉴、物种页、分享卡片同步生效。
 - **页面布局**：首页、图鉴、物种档案页、关于页都由内容块按顺序拼成；可以启用/停用、调整先后，改写标题、导语、最近收录数量、快捷入口，以及关于页的故事 / 原则 / 器材 / 引言。首页主标题与开场文字也在桌面端统一编辑。
 - **图片与顺序**：首页轮播（多张图片自动播放、可调顺序与主图）、最近收录鸟种顺序、图鉴物种顺序（决定编号）、照片顺序、每个物种的封面。
 - **一键同步**：保存后点右上角「一键同步到网页」→ 只提交 `public/api/content.json` 与 `public/uploads/` → GitHub Actions 自动构建 Pages → 自动验证线上内容。支持 GitHub 设备码授权与手动 Token 备用连接。
@@ -80,6 +80,8 @@
 | ![桌面物种词条编辑](./docs/desktop-species.png) | ![桌面页面布局编辑](./docs/desktop-layout.png) |
 | **图片与顺序** | **一键同步发布** |
 | ![桌面图片与顺序](./docs/desktop-order.png) | ![桌面同步发布](./docs/desktop-sync.png) |
+| **删除内置词条（可恢复）** | **已删除的示例照片与恢复** |
+| ![桌面已删除词条](./docs/desktop-species-deleted.png) | ![桌面已删除示例](./docs/desktop-photos-deleted.png) |
 
 打包成 Windows 便携版后，解压并双击 `Yuji Atlas Studio.exe` 即可使用；源码方式、数据目录、GitHub 连接与同步细节、验证命令见 **[DESKTOP.md](./DESKTOP.md)**。
 
@@ -226,6 +228,7 @@ node scripts/interaction-test.mjs   # 访客只读、图鉴筛选、公开上传
 node scripts/responsive-check.mjs   # 390 / 768 / 1024 三档页面、弹窗与横向溢出
 node scripts/keyboard-test.mjs      # 下拉框 Esc 局部关闭、弹层 Tab 焦点陷阱
 node scripts/studio-test.mjs        # 桌面工作台：词条 / 布局 / 轮播 / 示例备注 → 公开页（不触发真实同步）
+node scripts/studio-delete-test.mjs # 桌面工作台：照片 / 内置词条 / 自定义词条的删除与恢复、级联清理（4181 + _testdata_studio_delete；不触发真实同步）
 node scripts/verify-build.mjs       # 构建产物、README 链接、本地服务器响应检查
 ```
 
@@ -240,7 +243,7 @@ node scripts/verify-build.mjs       # 构建产物、README 链接、本地服�
 | `sightings.json` | 站主发布的照片数组（不含内置示例照片） |
 | `custom-species.json` | 站主新建的鸟种档案 |
 | `settings.json` | 首页展示大图与文案（`heroRecordId`、`title`、`subtitle`） |
-| `site.json` | 桌面端编辑的站点配置：物种词条覆盖、示例照片覆盖、隐藏示例、排序、轮播、封面、四页 blocks 与文案（也随 `content.json` 发布） |
+| `site.json` | 桌面端编辑的站点配置：物种词条覆盖、示例照片覆盖、隐藏示例、已删除物种、排序、轮播、封面、四页 blocks 与文案（也随 `content.json` 发布） |
 | `uploads/` | 上传的展示图与缩略图，文件名为 `<记录ID>-<随机串>-full.webp` 等 |
 | `github-sync.json` | 仅桌面端：本机保存的 GitHub 同步凭据（不入库、不同步） |
 | `sync-state.json` | 仅桌面端：上次同步摘要与日志 |

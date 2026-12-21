@@ -139,6 +139,8 @@ export interface SiteConfig {
   sampleOverrides: Record<string, Partial<EditableSampleFields>>;
   /** Built-in sample photo ids hidden from the public site. */
   hiddenSampleIds: string[];
+  /** Deleted bird species ids; their entries and any leftover photos are hidden. */
+  hiddenSpeciesIds: string[];
   /** Ordered species ids used by the atlas grid and species numbering. */
   speciesOrder: string[];
   /** Ordered photo ids; listed photos come first in galleries and prev/next navigation. */
@@ -190,6 +192,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   speciesOverrides: {},
   sampleOverrides: {},
   hiddenSampleIds: [],
+  hiddenSpeciesIds: [],
   speciesOrder: [],
   photoOrder: [],
   heroSlides: [],
@@ -526,6 +529,7 @@ export function normalizeSiteConfig(raw: unknown): SiteConfig {
     speciesOverrides: clone(overrides) as Record<string, Partial<BirdSpecies>>,
     sampleOverrides: clone(sampleOverrides) as Record<string, Partial<EditableSampleFields>>,
     hiddenSampleIds: stringArray(source.hiddenSampleIds),
+    hiddenSpeciesIds: stringArray(source.hiddenSpeciesIds),
     speciesOrder: stringArray(source.speciesOrder),
     photoOrder: stringArray(source.photoOrder),
     heroSlides: stringArray(source.heroSlides),
@@ -560,6 +564,24 @@ export function applySampleOverrides(
       delete clean.isSample;
       return { ...record, ...clean, id: record.id, catalogNo: record.catalogNo, image: record.image, isSample: true };
     });
+}
+
+/** Remove deleted species entries before public/studio views are built. */
+export function applyHiddenSpecies<T extends { id: string }>(
+  species: T[],
+  site: SiteConfig,
+): T[] {
+  const hidden = new Set(site.hiddenSpeciesIds);
+  return species.filter((item) => !hidden.has(item.id));
+}
+
+/** Deleted species must never contribute photos to galleries, maps, stats or heroes. */
+export function filterRecordsByHiddenSpecies(
+  records: SightingRecord[],
+  site: SiteConfig,
+): SightingRecord[] {
+  const hidden = new Set(site.hiddenSpeciesIds);
+  return records.filter((record) => !hidden.has(record.speciesId));
 }
 
 export function applySpeciesOverrides(

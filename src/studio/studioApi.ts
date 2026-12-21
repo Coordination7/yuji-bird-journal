@@ -191,6 +191,11 @@ export async function deleteStudioSighting(id: string): Promise<void> {
   await request<void>(`/sightings/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+/** Permanently delete a custom species entry (must have no remaining remote sightings). */
+export async function deleteStudioSpecies(id: string): Promise<void> {
+  await request<void>(`/species/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export async function getSyncStatus(): Promise<SyncStatus> {
   return request<SyncStatus>('/sync/status');
 }
