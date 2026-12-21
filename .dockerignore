@@ -1,0 +1,17 @@
+node_modules
+dist
+data
+docs
+release
+tests
+scripts
+.github
+.env
+_tmp
+_shots
+_testdata*
+_e2e
+*.log
+*.tsbuildinfo
+.git
+.gitignore

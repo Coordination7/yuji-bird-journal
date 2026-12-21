@@ -1,0 +1,210 @@
+// Visual + routing smoke test against the locally served production build.
+// Captures the separate pages of the atlas: home, atlas, species, map, about.
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const shots = join(root, '_shots');
+await mkdir(shots, { recursive: true });
+const BASE = (process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/').replace(/\/?$/, '/');
+
+const browser = await chromium.launch({
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  headless: true,
+  args: ['--no-sandbox', '--disable-gpu', '--disable-crash-reporter'],
+});
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await context.newPage();
+const errors = [];
+page.on('console', (msg) => {
+  if (msg.type() === 'error' || msg.type() === 'warning') {
+    if (!/status of 401\b/.test(msg.text())) errors.push(`[${msg.type()}] ${msg.text()}`);
+  }
+});
+page.on('pageerror', (err) => errors.push(`[pageerror] ${err.message}`));
+page.on('requestfailed', (req) => {
+  if (req.url().includes('favicon')) return;
+  // In-flight font/photo requests are cancelled when we navigate to the next page.
+  if (req.failure()?.errorText === 'net::ERR_ABORTED') return;
+  errors.push(`[requestfailed] ${req.url()} :: ${req.failure()?.errorText}`);
+});
+
+async function open(path) {
+  await page.goto(BASE + path.replace(/^\//, ''), { waitUntil: 'networkidle', timeout: 45000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(650);
+}
+async function warmAndTop() {
+  await page.evaluate(async () => {
+    const step = Math.round(window.innerHeight * 0.8);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 90));
+    }
+  });
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(350);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(250);
+}
+
+// ---- Home -------------------------------------------------------------------
+await open('/');
+await warmAndTop();
+await page.screenshot({ path: join(shots, 'home-1440.png') });
+await page.screenshot({ path: join(shots, 'home-full-1440.png'), fullPage: true, animations: 'disabled' });
+
+const home = await page.evaluate(() => ({
+  path: location.pathname,
+  title: document.title,
+  h1: document.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim(),
+  nav: [...document.querySelectorAll('.desktop-nav a')].map((a) => a.getAttribute('href')),
+  heroLoaded: (() => {
+    const img = document.querySelector('.hero-photo img');
+    return Boolean(img && img.complete && img.naturalWidth > 0);
+  })(),
+  scrollHeight: document.documentElement.scrollHeight,
+  overview: document.querySelectorAll('.quick-link').length,
+  legacySections: ['#sightings', '#species', '#map', '#notes'].filter((s) => document.querySelector(s)).length,
+  adminCta: document.querySelector('.header-add')?.tagName,
+  footerAdmin: Boolean(document.querySelector('.footer-login-btn')),
+}));
+assert.equal(home.path, '/');
+assert.equal(home.nav.join(','), '/,/atlas,/map,/about');
+assert.equal(home.heroLoaded, true, 'home hero image should load');
+assert.equal(home.overview, 3, 'home should offer three quick links to the separate pages');
+assert.equal(home.legacySections, 0, 'homepage should not stack all sections into one long page');
+assert.equal(home.adminCta, 'A', 'visitors should see a browse link in the header');
+assert.equal(home.footerAdmin, true);
+assert.ok(home.scrollHeight < 4200, `homepage should stay concise (height ${home.scrollHeight}px)`);
+assert.ok(home.scrollHeight > 1500, 'homepage should still contain the overview + footer');
+
+// ---- Navigate to the atlas through the header -------------------------------
+await page.locator('.desktop-nav a').filter({ hasText: '图鉴' }).click();
+await page.waitForURL(/\/atlas$/);
+await page.waitForTimeout(650);
+await warmAndTop();
+await page.screenshot({ path: join(shots, 'atlas-1440.png') });
+await page.screenshot({ path: join(shots, 'atlas-full-1440.png'), fullPage: true, animations: 'disabled' });
+
+const atlas = await page.evaluate(() => ({
+  title: document.title,
+  cards: document.querySelectorAll('.atlas-grid .species-card').length,
+  uncollected: document.querySelectorAll('.atlas-grid .species-card.is-uncollected').length,
+  collected: document.querySelectorAll('.atlas-grid .species-card:not(.is-uncollected)').length,
+  progressNow: Number(document.querySelector('.atlas-progress')?.getAttribute('aria-valuenow')),
+  progressMax: Number(document.querySelector('.atlas-progress')?.getAttribute('aria-valuemax')),
+  activeNav: document.querySelector('.desktop-nav a.is-active')?.textContent?.replace(/\s+/g, ' ').trim(),
+}));
+assert.equal(atlas.cards, 35, 'atlas should show the complete 35-species checklist');
+assert.equal(atlas.uncollected, 20, 'atlas should show empty slots for species not collected yet');
+assert.equal(atlas.collected, 15);
+assert.equal(atlas.progressNow, 15);
+assert.equal(atlas.progressMax, 35);
+assert.ok(atlas.activeNav?.includes('图鉴'));
+
+// Status + group + search filters
+await page.locator('.atlas-status .filter-chip').filter({ hasText: '待收集' }).click();
+await page.waitForTimeout(250);
+assert.equal(await page.locator('.atlas-grid .species-card').count(), 20);
+assert.equal(await page.locator('.atlas-grid .species-card.is-uncollected').count(), 20);
+await page.screenshot({ path: join(shots, 'atlas-uncollected-1440.png') });
+await page.locator('.atlas-status .filter-chip').filter({ hasText: '已收录' }).click();
+await page.waitForTimeout(250);
+assert.equal(await page.locator('.atlas-grid .species-card').count(), 15);
+await page.locator('.atlas-status .filter-chip').filter({ hasText: '全部' }).click();
+await page.waitForTimeout(250);
+await page.locator('.atlas-search input').fill('普通翠鸟');
+await page.waitForTimeout(300);
+assert.equal(await page.locator('.atlas-grid .species-card').count(), 1);
+assert.ok((await page.locator('.atlas-grid .species-card').innerText()).includes('普通翠鸟'));
+await page.locator('.atlas-search-clear').click();
+await page.waitForTimeout(200);
+await page.locator('.atlas-groups .filter-chip').filter({ hasText: '鸣禽' }).click();
+await page.waitForTimeout(250);
+const songbirdCards = await page.locator('.atlas-grid .species-card').count();
+assert.ok(songbirdCards > 0 && songbirdCards < 35, 'group filter should narrow the atlas');
+assert.ok((await page.locator('.atlas-grid').innerText()).includes('鸣禽'));
+
+// ---- Species page (collected) ----------------------------------------------
+await open('/species/common-kingfisher');
+await warmAndTop();
+await page.screenshot({ path: join(shots, 'species-1440.png') });
+await page.screenshot({ path: join(shots, 'species-full-1440.png'), fullPage: true, animations: 'disabled' });
+
+const species = await page.evaluate(() => ({
+  path: location.pathname,
+  title: document.title,
+  h1: document.querySelector('h1')?.textContent?.trim(),
+  photos: document.querySelectorAll('.gallery-photo-card').length,
+  breadcrumb: document.querySelector('.breadcrumbs')?.textContent?.replace(/\s+/g, ' ').trim(),
+  breadcrumbTop: document.querySelector('.breadcrumbs')?.getBoundingClientRect().top,
+  activeNav: document.querySelector('.desktop-nav a.is-active')?.textContent?.replace(/\s+/g, ' ').trim(),
+  heroPhoto: (() => {
+    const img = document.querySelector('.species-profile-photo img');
+    return Boolean(img && img.complete && img.naturalWidth > 0);
+  })(),
+}));
+assert.equal(species.path, '/species/common-kingfisher');
+assert.equal(species.h1, '普通翠鸟');
+assert.equal(species.photos, 2, 'collected species page should list its two photos');
+assert.equal(species.heroPhoto, true);
+assert.ok(species.breadcrumb?.includes('飞羽图鉴'));
+assert.ok(species.breadcrumbTop > 70, 'breadcrumb should not be hidden under the fixed header');
+assert.ok(species.activeNav?.includes('图鉴'));
+
+// Photo detail opens as a linkable overlay and closes back to the species page.
+await page.locator('.gallery-photo-media').first().click();
+await page.locator('.detail-modal').waitFor({ state: 'visible' });
+await page.waitForTimeout(500);
+assert.match(page.url(), /\/species\/common-kingfisher\?photo=sighting-017$/);
+assert.equal((await page.locator('#detail-title').innerText()).trim(), '冬日清晨的收获');
+assert.match(await page.locator('.detail-counter').innerText(), /01[\s\S]*02/);
+await page.screenshot({ path: join(shots, 'photo-detail-1440.png') });
+await page.locator('.detail-arrows button').nth(1).click();
+await page.waitForFunction(() => document.querySelector('#detail-title')?.textContent?.includes('初雪未落'));
+await page.keyboard.press('Escape');
+await page.locator('.detail-modal').waitFor({ state: 'detached' });
+assert.equal(new URL(page.url()).search, '', 'closing the photo should remove ?photo from the URL');
+assert.equal(new URL(page.url()).pathname, '/species/common-kingfisher');
+
+// ---- Species page (not collected yet) --------------------------------------
+await open('/species/spotted-dove');
+await warmAndTop();
+await page.screenshot({ path: join(shots, 'species-empty-1440.png') });
+assert.equal((await page.locator('h1').innerText()).trim(), '珠颈斑鸠');
+assert.equal(await page.locator('.species-profile-empty').count(), 1);
+assert.equal(await page.locator('.species-gallery-empty').count(), 1);
+assert.equal(await page.locator('.species-collected-badge.is-empty').count(), 1);
+assert.equal(await page.locator('.species-profile-actions .btn').count(), 0, 'visitors cannot add photos');
+
+// ---- Map page ----------------------------------------------------------------
+await open('/map');
+await page.waitForTimeout(700);
+await page.screenshot({ path: join(shots, 'map-1440.png') });
+assert.ok((await page.locator('.map-marker').count()) > 10, 'map should render the collected locations');
+assert.equal(await page.locator('.site-header.is-scrolled').count() <= 1, true);
+
+// ---- About page --------------------------------------------------------------
+await open('/about');
+await warmAndTop();
+await page.screenshot({ path: join(shots, 'about-1440.png') });
+assert.ok((await page.locator('h1').innerText()).includes('先看见'));
+
+// ---- 404 page ----------------------------------------------------------------
+await open('/does-not-exist');
+assert.ok((await page.locator('.not-found-page').innerText()).includes('404'));
+assert.equal(await page.locator('.not-found-page a[href="/atlas"]').count(), 1);
+
+console.log(JSON.stringify({ home, atlas, species, songbirdCards }, null, 2));
+if (errors.length) {
+  console.log('--- errors / warnings ---');
+  for (const e of errors) console.log(e);
+  process.exitCode = 1;
+} else {
+  console.log('No console errors or failed requests.');
+}
+await browser.close();

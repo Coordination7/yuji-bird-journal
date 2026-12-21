@@ -1,0 +1,87 @@
+{
+  "common-kingfisher-fish": {
+    "width": 960,
+    "height": 1280,
+    "source": "kingfisher-1"
+  },
+  "red-crowned-crane": {
+    "width": 1280,
+    "height": 850,
+    "source": "crane-1"
+  },
+  "red-flanked-bluetail": {
+    "width": 1280,
+    "height": 720,
+    "source": "bluetail-2"
+  },
+  "long-tailed-tit": {
+    "width": 1280,
+    "height": 965,
+    "source": "tit-1"
+  },
+  "mandarin-duck": {
+    "width": 1280,
+    "height": 877,
+    "source": "mandarin-1"
+  },
+  "blue-throated-bee-eater-flight": {
+    "width": 960,
+    "height": 640,
+    "source": "bee-eater-3"
+  },
+  "hoopoe-berries": {
+    "width": 1280,
+    "height": 855,
+    "source": "hoopoe-5"
+  },
+  "white-eye-blossom": {
+    "width": 1280,
+    "height": 853,
+    "source": "whiteeye-1"
+  },
+  "black-winged-stilt": {
+    "width": 1280,
+    "height": 853,
+    "source": "stilt-2"
+  },
+  "golden-pheasant": {
+    "width": 1280,
+    "height": 929,
+    "source": "pheasant-2"
+  },
+  "black-capped-kingfisher": {
+    "width": 1280,
+    "height": 912,
+    "source": "blackcap-1"
+  },
+  "common-kingfisher-branch": {
+    "width": 1280,
+    "height": 854,
+    "source": "kingfisher-2"
+  },
+  "common-kestrel": {
+    "width": 1280,
+    "height": 853,
+    "source": "kestrel-2"
+  },
+  "azure-winged-magpie": {
+    "width": 1280,
+    "height": 853,
+    "source": "magpie-3"
+  },
+  "little-egret-reeds": {
+    "width": 1280,
+    "height": 853,
+    "source": "egret-2"
+  },
+  "hoopoe-crest": {
+    "width": 1023,
+    "height": 1280,
+    "source": "hoopoe-2"
+  },
+  "white-wagtail": {
+    "width": 1280,
+    "height": 960,
+    "source": "wagtail-1"
+  }
+}
