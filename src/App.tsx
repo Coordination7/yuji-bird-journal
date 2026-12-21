@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { SPECIES_CATALOG, type BirdSpecies } from './data/species';
 import { SAMPLE_SIGHTINGS } from './data/sampleSightings';
@@ -29,16 +29,20 @@ import {
 import { absoluteSiteUrl, useRouter } from './lib/router';
 import Header from './components/Header';
 import Footer from './components/Footer';
-import SightingDetail from './components/SightingDetail';
-import RecordModal from './components/RecordModal';
-import AdminLoginModal from './components/AdminLoginModal';
-import HeroSettingsModal from './components/HeroSettingsModal';
 import HomePage from './pages/HomePage';
-import AtlasPage from './pages/AtlasPage';
-import SpeciesPage from './pages/SpeciesPage';
-import MapPage from './pages/MapPage';
-import AboutPage from './pages/AboutPage';
-import NotFoundPage from './pages/NotFoundPage';
+
+// Non-home pages, the photo overlay and all admin-only editors are split into
+// separate chunks. The homepage first paint stays small (important for China
+// visitors loading the static GitHub Pages build over a slow international link).
+const SightingDetail = lazy(() => import('./components/SightingDetail'));
+const RecordModal = lazy(() => import('./components/RecordModal'));
+const AdminLoginModal = lazy(() => import('./components/AdminLoginModal'));
+const HeroSettingsModal = lazy(() => import('./components/HeroSettingsModal'));
+const AtlasPage = lazy(() => import('./pages/AtlasPage'));
+const SpeciesPage = lazy(() => import('./pages/SpeciesPage'));
+const MapPage = lazy(() => import('./pages/MapPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 interface ToastState {
   id: number;
@@ -698,7 +702,17 @@ export default function App() {
   return (
     <>
       <Header progress={progress} isAdmin={isAdmin} onAdd={() => openNewRecord()} />
-      <main>{renderPage()}</main>
+      <main>
+        <Suspense
+          fallback={
+            <div className="subpage page-loading">
+              <div className="container page-loading-inner">正在翻阅图鉴…</div>
+            </div>
+          }
+        >
+          {renderPage()}
+        </Suspense>
+      </main>
       <Footer
         recordCount={remoteSightings.length}
         isAdmin={isAdmin}
@@ -714,8 +728,9 @@ export default function App() {
         onImportFile={handleImportFile}
       />
 
-      {selectedSighting && selectedSightingSpecies && (
-        <SightingDetail
+      <Suspense fallback={null}>
+        {selectedSighting && selectedSightingSpecies && (
+          <SightingDetail
           key={selectedSighting.id}
           record={selectedSighting}
           species={selectedSightingSpecies}
@@ -735,12 +750,12 @@ export default function App() {
           onSetHomeHero={isAdmin ? handleSetHomeHero : undefined}
           onEdit={openEditRecord}
           onDelete={handleDeleteRecord}
-          notify={notify}
-        />
-      )}
+            notify={notify}
+          />
+        )}
 
-      {recordModalOpen && isAdmin && (
-        <RecordModal
+        {recordModalOpen && isAdmin && (
+          <RecordModal
           key={editingRecord?.id ?? `new-${newRecordSpeciesId ?? 'photo'}`}
           editing={editingRecord}
           initialSpeciesId={newRecordSpeciesId}
@@ -749,30 +764,31 @@ export default function App() {
           nextCatalogNo={nextCatalogNo([...SAMPLE_SIGHTINGS, ...remoteSightings])}
           onClose={closeRecordModal}
           onSubmit={handleSubmitDraft}
-          onSaved={handleRecordSaved}
-        />
-      )}
+            onSaved={handleRecordSaved}
+          />
+        )}
 
-      {heroSettingsOpen && isAdmin && heroRecord && (
-        <HeroSettingsModal
+        {heroSettingsOpen && isAdmin && heroRecord && (
+          <HeroSettingsModal
           records={allRecords}
           speciesById={speciesById}
           settings={homeSettings}
           initialHeroRecordId={heroRecord.id}
           onClose={() => setHeroSettingsOpen(false)}
-          onSave={handleSaveHeroSettings}
-        />
-      )}
+            onSave={handleSaveHeroSettings}
+          />
+        )}
 
-      {!STATIC_SITE && route.name === 'admin' && (
-        <AdminLoginModal
+        {!STATIC_SITE && route.name === 'admin' && (
+          <AdminLoginModal
           admin={isAdmin}
           backendAvailable={backendAvailable}
           onClose={() => navigate('/', { replace: true, scroll: false })}
           onLogin={handleAdminLogin}
-          onLogout={handleAdminLogout}
-        />
-      )}
+            onLogout={handleAdminLogout}
+          />
+        )}
+      </Suspense>
 
       {toast && (
         <div

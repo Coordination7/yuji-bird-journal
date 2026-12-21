@@ -50,8 +50,10 @@ assert.ok(photoFiles.filter((f) => f.endsWith('-640.webp')).length >= 17);
 assert.ok(photoFiles.filter((f) => f.endsWith('-1280.webp')).length >= 17);
 const jsFiles = readdirSync(join(root, 'dist', 'assets')).filter((f) => f.endsWith('.js'));
 const cssFiles = readdirSync(join(root, 'dist', 'assets')).filter((f) => f.endsWith('.css'));
-assert.equal(jsFiles.length, 1);
+assert.ok(jsFiles.length >= 5, 'route/admin code should be split into lazy chunks');
 assert.equal(cssFiles.length, 1);
+assert.ok(jsFiles.some((f) => f.startsWith('MapPage-')), 'map page should be a lazy chunk');
+assert.ok(jsFiles.some((f) => f.startsWith('RecordModal-')), 'record form should be a lazy chunk');
 
 const BASE = (process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/').replace(/\/?$/, '/');
 let served = false;
@@ -79,7 +81,8 @@ console.log(JSON.stringify({
   htmlRefsChecked: refs.length,
   readmeLinksChecked: links.length,
   photoFiles: photoFiles.length,
-  jsBytes: statSync(join(root, 'dist', 'assets', jsFiles[0])).size,
+  jsFiles: jsFiles.length,
+  jsBytes: jsFiles.reduce((sum, file) => sum + statSync(join(root, 'dist', 'assets', file)).size, 0),
   cssBytes: statSync(join(root, 'dist', 'assets', cssFiles[0])).size,
   previewDocs: readdirSync(join(root, 'docs')).length,
   backendHealthChecked: served,
