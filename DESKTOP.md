@@ -201,6 +201,12 @@ node scripts/studio-test.mjs
 # Studio 删除/恢复专项（4181 + _testdata_studio_delete；不会触发真实同步）
 node scripts/studio-delete-test.mjs
 
+# 联网地点 / 地点标签 / 联网鸟种专项（4182 + _testdata_online_editor；会真实调用 DataV 与 iNaturalist）
+node scripts/studio-online-test.mjs
+
+# 足迹地图无坐标 fallback 专项（4180 + _testdata_map；用真实 Studio API 建无坐标记录后清理）
+node scripts/map-fallback-test.mjs
+
 # Electron 外壳：开发/打包后可用 Playwright 的 _electron 启动验证
 # 也可直接双击 release\Yuji Atlas Studio-win32-x64\Yuji Atlas Studio.exe
 ```
@@ -208,6 +214,10 @@ node scripts/studio-delete-test.mjs
 > `interaction-test.mjs` 等公共脚本会修改测试数据，连续运行前请清空 `_testdata_main` 并重启测试服务。`scripts/studio-test.mjs` 是桌面工作台的最小端到端检查（如有缺失，以仓库当前脚本为准）。
 >
 > 本机验证记录（2026-12-21）：`tsc -b`、`vite build`、visual / interaction / responsive / keyboard / verify-build 全通过；桌面内容流（词条修改→保存→刷新→公开页生效→恢复默认、布局重排/隐藏→公开页、首页轮播→公开页、示例备注→公开页）通过；删除/恢复专项 137 项断言通过（内置示例删除/恢复、内置词条级联删除/恢复、自定义词条+上传照片真删除、409 重试、保存失败重试）；真实「一键同步」提交与 Pages 构建通过并验证线上 `content.json`；真实删除同步验证：临时新建自定义鸟种 + 照片 → 同步上线 → 在桌面 UI 删除词条（照片/文件/引用一并清理）→ 一键同步 → 线上恢复为 35 种/0 张上传照片、临时物种页 NotFound、上传文件 404；Windows 便携包可启动并加载 `/studio`。
+>
+> 本机验证记录（2026-12-22，联网地点 / 鸟种 + 地图修复）：`tsc -b`、`vite build`、visual / interaction / responsive / keyboard / verify-build 全通过；`scripts/studio-online-test.mjs` **110/110** 通过（真实 DataV 省市接口、在线/本地 fallback、无 GPS 自动参考坐标且不覆盖 EXIF/手改坐标、地点标签全部/相似筛选/回填/保存收录、联网鸟种 suggestion→detail→自动填字段→保存→公共页、本地命中 0 次 suggest 请求、手动 custom 回退、390px 无溢出、无 console/page 错误）；`scripts/map-fallback-test.mjs` **63** 项断言通过（无坐标 杭州/宁波/大理 按城市中心显示并合并同城组、火星仍 unmapped、无坐标详情「地图中查看」跳转聚焦、清理回基线）；`studio-test` 21 项、`studio-delete-test` 137/137、`_tmp/site-config-test.mjs` 178 项通过。
+>
+> 真实联网 + 同步验证（2026-12-22）：Studio 输入「白胸翡翠」（本地图鉴无此物种）→ 下拉出现 iNaturalist 联网候选 → 选中自动填入 白胸翡翠 / White-throated Kingfisher / *Halcyon smyrnensis* / 攀禽 / 佛法僧目 / 翠鸟科 / IUCN LC / 中文简介，来源与未核实字段提示正确；地点选 浙江 → 宁波（在线取市）→ 填「东钱湖测试点」，清空经纬度模拟无 GPS 记录 → 保存（地点标签自动收录）→ 一键同步成功（commit `1877f6843be9`）。线上验证：`content.json` 含 1 新鸟种 + 1 条无经纬度记录；`/map` 由 14 → **15 个 marker**，出现 **宁波** 城市 chip，选中后记录列表含「东钱湖测试点 / 白胸翡翠」，**无「未填写坐标」提示**；`/atlas` 由 35 → **36** 张卡片；新物种页正确显示英文名/学名/目科/生态类群/IUCN/照片。随后在 Studio「物种词条」删除该自定义词条（级联删除照片与文件）→ 同步成功（commit `29f36f833bfc`）：线上回 **35 种 / 0 张上传照片 / 14 个 marker**，宁波 chip 与未填坐标提示消失，临时鸟种从图鉴移除。全部临时数据已清理，`/studio` 在线上仍为隐藏 404。
 
 ## 下一步可加
 

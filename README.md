@@ -234,6 +234,8 @@ node scripts/responsive-check.mjs   # 390 / 768 / 1024 三档页面、弹窗与�
 node scripts/keyboard-test.mjs      # 下拉框 Esc 局部关闭、弹层 Tab 焦点陷阱
 node scripts/studio-test.mjs        # 桌面工作台：词条 / 布局 / 轮播 / 示例备注 → 公开页（不触发真实同步）
 node scripts/studio-delete-test.mjs # 桌面工作台：照片 / 内置词条 / 自定义词条的删除与恢复、级联清理（4181 + _testdata_studio_delete；不触发真实同步）
+node scripts/studio-online-test.mjs # 桌面工作台：联网取市 / 自动坐标 / 地点标签 / 联网鸟种（4182 + _testdata_online_editor；使用真实 DataV 与 iNaturalist）
+node scripts/map-fallback-test.mjs  # 无经纬度记录按城市中心显示在足迹地图、详情可跳转（4180 + _testdata_map）
 node scripts/verify-build.mjs       # 构建产物、README 链接、本地服务器响应检查
 ```
 
@@ -252,6 +254,8 @@ node scripts/verify-build.mjs       # 构建产物、README 链接、本地服�
 | `uploads/` | 上传的展示图与缩略图，文件名为 `<记录ID>-<随机串>-full.webp` 等 |
 | `github-sync.json` | 仅桌面端：本机保存的 GitHub 同步凭据（不入库、不同步） |
 | `sync-state.json` | 仅桌面端：上次同步摘要与日志 |
+| `places.json` | 仅桌面端：地点标签记忆（常用详细地址 + 参考坐标；自动收录、用于地点联想，不入库） |
+| `cache/` | 仅桌面端：在线城市列表与鸟种资料缓存（可删） |
 | `admin-password.txt` | 仅未设置 `ADMIN_PASSWORD` 时自动生成的管理员初始密码 |
 
 - 内置的 17 张示例照片（15 个已收录鸟种）与 35 种鸟类资料在 `src/data/` 中，随前端一起发布；站主照片与示例照片合并展示，站主照片从编号 `018` 开始。
@@ -336,6 +340,9 @@ yuji-bird-journal/
 │  ├─ store.mjs               # JSON + uploads 持久化、首页设置、导入导出、图片管理
 │  ├─ studio.mjs              # 回环地址启用的桌面 Studio API（保存 layout / 词条 / 照片 CRUD）
 │  ├─ sync.mjs                # GitHub 设备码/Token、Git Data API 提交、Actions 等待与线上验证
+│  ├─ geo.mjs                 # 在线省→市行政区划（阿里云 DataV）+ 本地缓存/备用数据
+│  ├─ species-online.mjs      # 本地无匹配时的联网鸟种查询（iNaturalist，仅 Aves）+ 缓存
+│  ├─ data/china-cities.json  # 离线省级/市级行政区划备用索引（由 scripts/prepare-geo.mjs 生成）
 │  └─ validation.mjs          # 字段白名单、图片魔数校验、Data URL 解码
 ├─ desktop/
 │  ├─ main.cjs                # Electron 主进程：启动本地服务、加载 /studio、菜单与日志
@@ -355,6 +362,7 @@ yuji-bird-journal/
 │  │  ├─ image.ts             # 浏览器端图片缩放与压缩
 │  │  ├─ shareCard.ts         # Canvas 分享卡片
 │  │  ├─ siteConfig.ts        # 站点配置类型、默认值、normalize、覆盖/排序/轮播 helpers
+│  │  ├─ geo.ts               # 离线省市索引、城市中心解析（地图 fallback / 表单自动坐标）
 │  │  ├─ storage.ts           # 仅访客收藏偏好
 │  │  └─ map.ts / format.ts / types.ts
 │  ├─ styles/index.css
