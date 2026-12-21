@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { SPECIES_CATALOG, type BirdSpecies } from './data/species';
 import { SAMPLE_SIGHTINGS } from './data/sampleSightings';
-import { nextCatalogNo, sortByDateDesc, cx } from './lib/format';
+import { nextCatalogNo, cx } from './lib/format';
 import {
   getPhotoUrls,
   type HomeSettings,
@@ -11,6 +11,18 @@ import {
   type SpeciesWithSightings,
   type ToastKind,
 } from './lib/types';
+import {
+  DEFAULT_SITE_CONFIG,
+  applySampleOverrides,
+  applySpeciesCovers,
+  applySpeciesOverrides,
+  normalizeSiteConfig,
+  resolveHeroSlides,
+  resolveRecentSpecies,
+  sortByPhotoOrder,
+  sortSpecies,
+  type SiteConfig,
+} from './lib/siteConfig';
 import { loadFavorites, saveFavorites } from './lib/storage';
 import { STATIC_SITE } from './lib/site';
 import {
@@ -99,6 +111,7 @@ export default function App() {
   const [remoteSightings, setRemoteSightings] = useState<SightingRecord[]>([]);
   const [remoteSpecies, setRemoteSpecies] = useState<BirdSpecies[]>([]);
   const [homeSettings, setHomeSettings] = useState<HomeSettings>(DEFAULT_HOME_SETTINGS);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
   const [backendAvailable, setBackendAvailable] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -132,6 +145,7 @@ export default function App() {
       setRemoteSightings(content.sightings);
       setRemoteSpecies(content.species);
       setHomeSettings(content.settings.home);
+      setSiteConfig(normalizeSiteConfig(content.site));
     },
     [],
   );
@@ -198,8 +212,8 @@ export default function App() {
     for (const species of remoteSpecies) {
       if (!map.has(species.id)) map.set(species.id, species);
     }
-    return Array.from(map.values());
-  }, [remoteSpecies]);
+    return sortSpecies(applySpeciesOverrides(Array.from(map.values()), siteConfig), siteConfig);
+  }, [remoteSpecies, siteConfig]);
 
   const speciesById = useMemo(
     () => new Map(allSpecies.map((species) => [species.id, species])),
@@ -207,8 +221,12 @@ export default function App() {
   );
 
   const allRecords = useMemo(
-    () => sortByDateDesc([...SAMPLE_SIGHTINGS, ...remoteSightings]),
-    [remoteSightings],
+    () =>
+      sortByPhotoOrder(
+        [...applySampleOverrides(SAMPLE_SIGHTINGS, siteConfig), ...remoteSightings],
+        siteConfig,
+      ),
+    [remoteSightings, siteConfig],
   );
 
   const allSpeciesWithSightings: SpeciesWithSightings[] = useMemo(() => {
@@ -218,25 +236,28 @@ export default function App() {
       if (list) list.push(record);
       else grouped.set(record.speciesId, [record]);
     }
-    return allSpecies.map((species) => ({
-      ...species,
-      sightings: grouped.get(species.id) ?? [],
-    }));
-  }, [allSpecies, allRecords]);
+    return applySpeciesCovers(
+      allSpecies.map((species) => ({
+        ...species,
+        sightings: grouped.get(species.id) ?? [],
+      })),
+      siteConfig,
+    );
+  }, [allSpecies, allRecords, siteConfig]);
 
   const collectedSpecies = useMemo(
     () => allSpeciesWithSightings.filter((species) => species.sightings.length > 0),
     [allSpeciesWithSightings],
   );
 
+  const recentCount = useMemo(() => {
+    const block = siteConfig.pages.home.blocks.find((item) => item.id === 'recent');
+    return block && block.id === 'recent' ? block.count : 4;
+  }, [siteConfig]);
+
   const recentSpecies = useMemo(
-    () =>
-      [...collectedSpecies].sort((a, b) => {
-        const da = a.sightings[0]?.date ?? '';
-        const db = b.sightings[0]?.date ?? '';
-        return da < db ? 1 : da > db ? -1 : 0;
-      }),
-    [collectedSpecies],
+    () => resolveRecentSpecies(collectedSpecies, siteConfig, recentCount),
+    [collectedSpecies, siteConfig, recentCount],
   );
 
   const stats = useMemo(() => {
@@ -250,12 +271,11 @@ export default function App() {
     };
   }, [allRecords, collectedSpecies, allSpecies.length]);
 
-  const heroRecord = useMemo(() => {
-    const chosen = homeSettings.heroRecordId
-      ? allRecords.find((record) => record.id === homeSettings.heroRecordId)
-      : undefined;
-    return chosen ?? allRecords.find((record) => record.id === FALLBACK_HERO_ID) ?? allRecords[0];
-  }, [allRecords, homeSettings.heroRecordId]);
+  const heroSlides = useMemo(
+    () => resolveHeroSlides(allRecords, siteConfig, homeSettings.heroRecordId, FALLBACK_HERO_ID),
+    [allRecords, siteConfig, homeSettings.heroRecordId],
+  );
+  const heroRecord = heroSlides[0];
 
   const heroSpecies = heroRecord ? speciesById.get(heroRecord.speciesId) : undefined;
 
@@ -645,7 +665,13 @@ export default function App() {
 
   const renderPage = () => {
     if (route.name === 'atlas') {
-      return <AtlasPage speciesList={allSpeciesWithSightings} collectedCount={collectedSpecies.length} />;
+      return (
+        <AtlasPage
+          speciesList={allSpeciesWithSightings}
+          collectedCount={collectedSpecies.length}
+          config={siteConfig.pages.atlas}
+        />
+      );
     }
     if (route.name === 'map') {
       return (
@@ -657,7 +683,7 @@ export default function App() {
         />
       );
     }
-    if (route.name === 'about') return <AboutPage />;
+    if (route.name === 'about') return <AboutPage config={siteConfig.pages.about} />;
     if (route.name === 'species') {
       const bird = allSpeciesWithSightings.find((item) => item.id === route.speciesId);
       if (bird) {
@@ -665,6 +691,7 @@ export default function App() {
           <SpeciesPage
             species={bird}
             number={allSpecies.findIndex((item) => item.id === bird.id) + 1}
+            config={siteConfig.pages.species}
             isAdmin={isAdmin}
             onOpenSighting={openSighting}
             onAddForSpecies={openNewRecord}
@@ -687,6 +714,9 @@ export default function App() {
       <HomePage
         heroRecord={heroRecord}
         heroSpecies={heroSpecies}
+        heroSlides={heroSlides}
+        speciesById={speciesById}
+        siteConfig={siteConfig}
         settings={homeSettings}
         stats={stats}
         collectedSpecies={collectedSpecies}

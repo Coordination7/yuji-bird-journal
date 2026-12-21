@@ -1,9 +1,14 @@
 import FieldNotes from '../components/FieldNotes';
+import type { AboutBlock } from '../lib/siteConfig';
 
-export default function AboutPage() {
+interface AboutPageProps {
+  config: { blocks: AboutBlock[] };
+}
+
+export default function AboutPage({ config }: AboutPageProps) {
   return (
     <div className="subpage about-page">
-      <FieldNotes />
+      <FieldNotes config={config} />
     </div>
   );
 }

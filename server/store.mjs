@@ -59,6 +59,7 @@ export class JournalStore {
     this.sightingsFile = join(this.dataDir, 'sightings.json');
     this.speciesFile = join(this.dataDir, 'custom-species.json');
     this.settingsFile = join(this.dataDir, 'settings.json');
+    this.siteFile = join(this.dataDir, 'site.json');
     this.queue = Promise.resolve();
   }
 
@@ -86,6 +87,15 @@ export class JournalStore {
           if (err.code !== 'EEXIST') throw err;
         });
     }
+    try {
+      await fs.access(this.siteFile);
+    } catch {
+      await fs
+        .writeFile(this.siteFile, '{}\n', { encoding: 'utf8', flag: 'wx' })
+        .catch((err) => {
+          if (err.code !== 'EEXIST') throw err;
+        });
+    }
   }
 
   _serial(task) {
@@ -104,12 +114,37 @@ export class JournalStore {
   }
 
   async getContent() {
-    const [sightings, species, home] = await Promise.all([
+    const [sightings, species, home, site] = await Promise.all([
       readJsonList(this.sightingsFile),
       readJsonList(this.speciesFile),
       this._readHomeSettings(),
+      this.getSite(),
     ]);
-    return { sightings, species, settings: { home } };
+    return { sightings, species, settings: { home }, site };
+  }
+
+  async getSite() {
+    try {
+      const raw = JSON.parse(await fs.readFile(this.siteFile, 'utf8'));
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (err) {
+      if (err && err.code === 'ENOENT') return {};
+      throw new Error(`无法读取页面设置: ${err.message}`);
+    }
+  }
+
+  async updateSite(raw) {
+    return this._serial(async () => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new HttpError(400, '页面设置格式不正确');
+      }
+      const serialized = `${JSON.stringify(raw, null, 2)}\n`;
+      if (Buffer.byteLength(serialized, 'utf8') > 2 * 1024 * 1024) {
+        throw new HttpError(413, '页面设置过大（上限 2 MB）');
+      }
+      await writeJsonAtomic(this.siteFile, raw);
+      return raw;
+    });
   }
 
   async _readHomeSettings() {
@@ -329,7 +364,7 @@ export class JournalStore {
   }
 
   async exportBackup() {
-    const { sightings, species, settings } = await this.getContent();
+    const { sightings, species, settings, site } = await this.getContent();
     const images = {};
     for (const record of sightings) {
       const [fullPath, thumbPath] = this._imagePaths(record.image);
@@ -351,6 +386,7 @@ export class JournalStore {
       species,
       images,
       settings,
+      site,
     };
   }
 
@@ -465,6 +501,13 @@ export class JournalStore {
             await writeJsonAtomic(this.settingsFile, { home });
           } catch {
             // A malformed home-page preference should not fail the data restore.
+          }
+        }
+        if (payload.site && typeof payload.site === 'object' && !Array.isArray(payload.site)) {
+          try {
+            await writeJsonAtomic(this.siteFile, payload.site);
+          } catch {
+            // A malformed layout should not fail the data restore.
           }
         }
       } catch (err) {

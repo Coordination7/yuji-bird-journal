@@ -11,6 +11,7 @@
 
 - **GitHub Pages 只读展示版（当前公网发布方式）**：纯静态、免费、免 ICP 备案，使用 `https://<用户名>.github.io/yuji-bird-journal/`；没有在线管理员入口，数据由站主同步进仓库后自动重建发布。
 - **Node 完整后台版（本地 / VPS）**：在浏览器里登录管理员、实时上传与编辑；数据与首页设置保存在服务器磁盘。本地开发、自托管时使用此模式。
+- **桌面内容工作台（Yuji Atlas Studio，新增）**：本地优先的 Windows 桌面程序。照片、全部物种词条、页面布局、首页轮播、展示顺序与物种封面都在桌面里编辑；点一次「一键同步到网页」即可提交到 GitHub 并等 Pages 自动重建。详见 [DESKTOP.md](./DESKTOP.md)。
 
 ![首页：自定义展示大图](./docs/preview.png)
 
@@ -61,6 +62,26 @@
 访客看到的站主照片详情仍然是只读视图，没有编辑、删除或设置首页入口：
 
 ![访客看到的已发布照片（只读）](./docs/public-view.png)
+
+## 桌面内容工作台（Yuji Atlas Studio）
+
+桌面端把“编辑网站”做成了一个独立工作台：**编辑只写本机，点「一键同步到网页」才会发布**。除了照片，它还补齐了浏览器后台没有的整站编辑能力：
+
+- **照片**：内置示例与上传照片统一管理；新增 / 编辑 / 删除 / 隐藏；示例照片可改备注、时间、地点、鸟种（图片保持内置）；调整全局照片顺序。
+- **物种词条**：35 个内置物种 + 自定义物种的全部字段（中英文名、学名、分类、居留型、IUCN、保护级别、体长、栖息地、简介）都能改；可恢复内置词条。修改写进 `site.speciesOverrides`，图鉴、物种页、分享卡片同步生效。
+- **页面布局**：首页、图鉴、物种档案页、关于页都由内容块按顺序拼成；可以启用/停用、调整先后，改写标题、导语、最近收录数量、快捷入口，以及关于页的故事 / 原则 / 器材 / 引言。首页主标题与开场文字也在桌面端统一编辑。
+- **图片与顺序**：首页轮播（多张图片自动播放、可调顺序与主图）、最近收录鸟种顺序、图鉴物种顺序（决定编号）、照片顺序、每个物种的封面。
+- **一键同步**：保存后点右上角「一键同步到网页」→ 只提交 `public/api/content.json` 与 `public/uploads/` → GitHub Actions 自动构建 Pages → 自动验证线上内容。支持 GitHub 设备码授权与手动 Token 备用连接。
+
+| 工作台概览 | 照片管理 |
+| --- | --- |
+| ![桌面工作台概览](./docs/desktop-overview.png) | ![桌面照片管理](./docs/desktop-photos.png) |
+| **物种词条编辑** | **页面布局编辑** |
+| ![桌面物种词条编辑](./docs/desktop-species.png) | ![桌面页面布局编辑](./docs/desktop-layout.png) |
+| **图片与顺序** | **一键同步发布** |
+| ![桌面图片与顺序](./docs/desktop-order.png) | ![桌面同步发布](./docs/desktop-sync.png) |
+
+打包成 Windows 便携版后，解压并双击 `Yuji Atlas Studio.exe` 即可使用；源码方式、数据目录、GitHub 连接与同步细节、验证命令见 **[DESKTOP.md](./DESKTOP.md)**。
 
 ## 权限模型
 
@@ -176,6 +197,16 @@ pnpm dev
 
 也可分别使用 `pnpm dev:api`、`pnpm dev:web`。
 
+### 桌面工作台（开发 / 打包）
+
+```powershell
+pnpm build              # 先构建包含 /studio 的前端
+pnpm desktop:dev        # 启动 Electron 工作台（自动拉起本地服务）
+pnpm desktop:package    # 生成 release/Yuji-Atlas-Studio-win32-x64.zip 便携包
+```
+
+详细说明（数据目录、GitHub 连接、同步机制、打包依赖）见 **[DESKTOP.md](./DESKTOP.md)**。
+
 ### 本地脚本与测试
 
 验证脚本使用 `playwright-core` 驱动本机 Microsoft Edge。请先用**独立的数据目录**启动测试服务器（避免把测试记录写进正式数据）：
@@ -194,6 +225,7 @@ node scripts/visual-check.mjs       # 首页 / 图鉴 / 物种页 / 照片弹层
 node scripts/interaction-test.mjs   # 访客只读、图鉴筛选、公开上传、自定义首页、自定义鸟种、越权 401、编辑删除、备份、退出
 node scripts/responsive-check.mjs   # 390 / 768 / 1024 三档页面、弹窗与横向溢出
 node scripts/keyboard-test.mjs      # 下拉框 Esc 局部关闭、弹层 Tab 焦点陷阱
+node scripts/studio-test.mjs        # 桌面工作台：词条 / 布局 / 轮播 / 示例备注 → 公开页（不触发真实同步）
 node scripts/verify-build.mjs       # 构建产物、README 链接、本地服务器响应检查
 ```
 
@@ -208,7 +240,10 @@ node scripts/verify-build.mjs       # 构建产物、README 链接、本地服�
 | `sightings.json` | 站主发布的照片数组（不含内置示例照片） |
 | `custom-species.json` | 站主新建的鸟种档案 |
 | `settings.json` | 首页展示大图与文案（`heroRecordId`、`title`、`subtitle`） |
+| `site.json` | 桌面端编辑的站点配置：物种词条覆盖、示例照片覆盖、隐藏示例、排序、轮播、封面、四页 blocks 与文案（也随 `content.json` 发布） |
 | `uploads/` | 上传的展示图与缩略图，文件名为 `<记录ID>-<随机串>-full.webp` 等 |
+| `github-sync.json` | 仅桌面端：本机保存的 GitHub 同步凭据（不入库、不同步） |
+| `sync-state.json` | 仅桌面端：上次同步摘要与日志 |
 | `admin-password.txt` | 仅未设置 `ADMIN_PASSWORD` 时自动生成的管理员初始密码 |
 
 - 内置的 17 张示例照片（15 个已收录鸟种）与 35 种鸟类资料在 `src/data/` 中，随前端一起发布；站主照片与示例照片合并展示，站主照片从编号 `018` 开始。
@@ -272,10 +307,11 @@ Node 后台版上线后自检：
 ## 替换成你自己的内容
 
 - **最推荐**：登录管理员后直接在图鉴/物种页添加照片或设置首页大图；不需要改代码。
+- 想改物种词条、页面布局、轮播与展示顺序：直接打开桌面工作台（[DESKTOP.md](./DESKTOP.md)）编辑并一键同步，不需要改代码；桌面端改的是 `content.site` 里的覆盖与配置，不修改内置源数据。
 - 若想定制图鉴自述、随身器材、示例照片、鸟类清单或全文案：
   - `src/data/sampleSightings.ts`：17 张示例照片（15 个物种）
   - `src/data/species.ts`：35 种鸟类的资料与分组；想要空的待收集清单，可以保留 `species.ts`、清空示例照片数据
-  - `src/components/FieldNotes.tsx`：关于页的三条野外原则、器材与图鉴自述
+  - `src/lib/siteConfig.ts`：页面 blocks、关于页文案、默认首页与图鉴标题等默认配置
   - `src/components/Hero.tsx`：首页大图区的默认文案（管理员自定义值优先）
   - `src/styles/index.css` 顶部 `:root`：全站配色与字体变量
   - 改完运行 `pnpm build` 重启服务
@@ -290,9 +326,16 @@ yuji-bird-journal/
 │  ├─ index.mjs               # Express 入口：公开 API、管理员 API、首页设置、SPA 回退
 │  ├─ auth.mjs                # 签名 Cookie 会话、登录限流、鉴权中间件
 │  ├─ store.mjs               # JSON + uploads 持久化、首页设置、导入导出、图片管理
+│  ├─ studio.mjs              # 回环地址启用的桌面 Studio API（保存 layout / 词条 / 照片 CRUD）
+│  ├─ sync.mjs                # GitHub 设备码/Token、Git Data API 提交、Actions 等待与线上验证
 │  └─ validation.mjs          # 字段白名单、图片魔数校验、Data URL 解码
+├─ desktop/
+│  ├─ main.cjs                # Electron 主进程：启动本地服务、加载 /studio、菜单与日志
+│  ├─ build.mjs               # 便携版打包脚本（vite build + staging + packager + zip）
+│  └─ icon.ico / icon.png     # 桌面图标
 ├─ src/
 │  ├─ App.tsx                 # 内容加载、History 路由分发、管理员状态与弹层编排
+│  ├─ studio/                 # 桌面工作台 UI：概览 / 照片 / 物种词条 / 页面布局 / 图片与顺序 / 同步发布
 │  ├─ pages/                  # HomePage / AtlasPage / SpeciesPage / MapPage / AboutPage / NotFoundPage
 │  ├─ components/             # Header / Footer / Hero / Marquee / BirdMap / FieldNotes / SightingDetail / RecordModal / HeroSettingsModal / AdminLoginModal
 │  ├─ data/                   # 内置示例照片、35 种鸟类资料、预投影地图 JSON
@@ -303,6 +346,7 @@ yuji-bird-journal/
 │  │  ├─ exif.ts              # EXIF 解析与格式化
 │  │  ├─ image.ts             # 浏览器端图片缩放与压缩
 │  │  ├─ shareCard.ts         # Canvas 分享卡片
+│  │  ├─ siteConfig.ts        # 站点配置类型、默认值、normalize、覆盖/排序/轮播 helpers
 │  │  ├─ storage.ts           # 仅访客收藏偏好
 │  │  └─ map.ts / format.ts / types.ts
 │  ├─ styles/index.css
@@ -312,11 +356,12 @@ yuji-bird-journal/
 │  └─ uploads/                # GitHub Pages 同步照片（public/uploads）
 ├─ .github/workflows/deploy-pages.yml  # GitHub Pages 自动构建与发布
 ├─ docs/                      # README 使用的界面预览图
-├─ scripts/                   # 验证脚本、字体 / 地图 / 测试素材生成脚本
+├─ scripts/                   # 验证脚本（含 studio-test.mjs）、字体 / 地图 / 测试素材生成脚本
 ├─ tests/fixtures/            # 带 EXIF 的测试图片
 ├─ Dockerfile / docker-compose.yml / .dockerignore
 ├─ .env.example               # 环境变量模板（实际 .env 不入库）
 ├─ DEPLOY.md                  # 完整部署指南
+├─ DESKTOP.md                 # 桌面工作台使用、同步机制与打包说明
 ├─ CREDITS.md                 # 第三方素材与许可
 └─ dist/                      # 构建产物（本地 Node 托管；已 .gitignore）
 ```
@@ -327,10 +372,11 @@ yuji-bird-journal/
 - **访客无账号**：需求是访客仅浏览；本站没有评论、公开注册、访客上传或多人协作编辑。收藏只保存在访客本地。
 - **目录编号**：删除记录不会回填旧号；重新导入备份时，恢复记录会使用当前最大号 + 1。记录的原始 `id` 会保留以用于链接去重。
 - **子目录部署**：Node 版暂不支持把站点挂在 `example.com/birds/` 下；请使用根路径或独立子域。GitHub Pages 版通过 `VITE_BASE_PATH` 自动适配 `/<仓库名>/`。
-- **GitHub Pages 只读版**：没有在线管理员，更新靠推送到仓库（以后由本地图鉴同步工具自动完成）；仓库与 Pages 站点约 1 GB、每月约 100 GB 流量的软限制；Actions 发布约 1–2 分钟；深层链接经 `404.html` 返回（浏览器会显示 404 状态但页面正常渲染）。
+- **GitHub Pages 只读版**：没有在线管理员；更新由桌面工作台「一键同步」提交内容数据后自动重建，或直接推送仓库；仓库与 Pages 站点约 1 GB、每月约 100 GB 流量的软限制；Actions 发布约 1–2 分钟；深层链接经 `404.html` 返回（浏览器会显示 404 状态但页面正常渲染）。
+- **桌面端同步是单向的**：本版为「本机 → 网页」发布，没有实现从 GitHub 拉取或冲突合并；请固定在一台电脑上编辑，若线上 `content.json` 被其他方式改过，先备份再同步。Windows 便携包未做代码签名，首次运行可能出现 SmartScreen 提示。
 - **多设备管理**：管理员可同时从多台设备登录同一账号；并发写入由服务器串行队列保证不丢数据。
 - **无邮件 / 找回密码**：忘记管理员密码时，修改 `.env` 的 `ADMIN_PASSWORD` 并重启服务即可。
 - **不要提交 `.env` 与 `data/`**：两者都已加入 `.gitignore`；`.dockerignore` 也会排除 `.env` 与本地数据。
 - 更多部署说明见 [DEPLOY.md](./DEPLOY.md)，素材许可见 [CREDITS.md](./CREDITS.md)。
 
-更多界面：[手机首页](./docs/mobile-home.png) · [手机图鉴](./docs/mobile-atlas.png) · [手机物种页](./docs/mobile.png) · [手机照片详情](./docs/mobile-detail.png) · [分享卡片](./docs/share-card.png) · [站主登录](./docs/admin-login.png)
+更多界面：[手机首页](./docs/mobile-home.png) · [手机图鉴](./docs/mobile-atlas.png) · [手机物种页](./docs/mobile.png) · [手机照片详情](./docs/mobile-detail.png) · [分享卡片](./docs/share-card.png) · [站主登录](./docs/admin-login.png) · [桌面工作台使用说明](./DESKTOP.md)

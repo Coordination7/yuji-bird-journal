@@ -12,10 +12,12 @@ import { IUCN_LABEL } from '../data/species';
 import { cx, formatDateDot, formatTime, shortLocation } from '../lib/format';
 import { Link } from '../lib/router';
 import { getPhotoUrls, type SightingRecord, type SpeciesWithSightings } from '../lib/types';
+import type { SpeciesBlock } from '../lib/siteConfig';
 
 interface SpeciesPageProps {
   species: SpeciesWithSightings;
   number: number;
+  config: { blocks: SpeciesBlock[] };
   isAdmin: boolean;
   onOpenSighting: (id: string) => void;
   onAddForSpecies: (speciesId: string) => void;
@@ -78,10 +80,12 @@ function PhotoTile({
 export default function SpeciesPage({
   species,
   number,
+  config,
   isAdmin,
   onOpenSighting,
   onAddForSpecies,
 }: SpeciesPageProps) {
+  const enabledBlocks = config.blocks.filter((block) => block.enabled);
   const collected = species.sightings.length > 0;
   const latest = species.sightings[0];
   const latestUrls = latest ? getPhotoUrls(latest) : null;
@@ -101,154 +105,170 @@ export default function SpeciesPage({
           <span aria-current="page">{species.name}</span>
         </nav>
 
-        <div className="species-profile">
-          <div className="species-profile-visual">
-            {collected && latest && latestUrls?.thumb ? (
-              <button
-                type="button"
-                className="species-profile-photo"
-                onClick={() => onOpenSighting(latest.id)}
-                aria-label={`查看 ${species.name} 的最近一张照片`}
-              >
-                <img
-                  src={latestUrls.full}
-                  alt={`${species.name}，${species.englishName}`}
-                  style={{ objectPosition: latest.cropPosition ?? '50% 50%' }}
-                />
-                <span className="species-profile-scrim" aria-hidden="true" />
-                <span className="species-profile-badge">
-                  <Sparkles size={14} aria-hidden="true" />
-                  最近一次记录
-                </span>
-                <span className="species-profile-caption">
-                  <span>
-                    {formatDateDot(latest.date)} {formatTime(latest.date)} · {shortLocation(latest.location.province, latest.location.city)}
+        {enabledBlocks.map((block) => {
+          if (block.id === 'profile') {
+            return (
+              <div key="profile" className="species-profile">
+                <div className="species-profile-visual">
+                  {collected && latest && latestUrls?.thumb ? (
+                    <button
+                      type="button"
+                      className="species-profile-photo"
+                      onClick={() => onOpenSighting(latest.id)}
+                      aria-label={`查看 ${species.name} 的最近一张照片`}
+                    >
+                      <img
+                        src={latestUrls.full}
+                        alt={`${species.name}，${species.englishName}`}
+                        style={{ objectPosition: latest.cropPosition ?? '50% 50%' }}
+                      />
+                      <span className="species-profile-scrim" aria-hidden="true" />
+                      <span className="species-profile-badge">
+                        <Sparkles size={14} aria-hidden="true" />
+                        最近一次记录
+                      </span>
+                      <span className="species-profile-caption">
+                        <span>
+                          {formatDateDot(latest.date)} {formatTime(latest.date)} · {shortLocation(latest.location.province, latest.location.city)}
+                        </span>
+                        <strong>{latest.location.site}</strong>
+                      </span>
+                      <span className="species-profile-open" aria-hidden="true">
+                        <ArrowUpRight size={20} />
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="species-profile-empty">
+                      <Feather size={58} strokeWidth={1} aria-hidden="true" />
+                      <strong>这一页还留着空白</strong>
+                      <span>等待第一次在野外与它相遇</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="species-profile-info">
+                  <span className="eyebrow species-profile-eyebrow">
+                    <i>S—{String(number).padStart(2, '0')}</i>
+                    Avian Index · 图鉴档案
                   </span>
-                  <strong>{latest.location.site}</strong>
-                </span>
-                <span className="species-profile-open" aria-hidden="true">
-                  <ArrowUpRight size={20} />
-                </span>
-              </button>
-            ) : (
-              <div className="species-profile-empty">
-                <Feather size={58} strokeWidth={1} aria-hidden="true" />
-                <strong>这一页还留着空白</strong>
-                <span>等待第一次在野外与它相遇</span>
+                  <h1 className="species-profile-name">{species.name}</h1>
+                  <p className="species-profile-latin">
+                    <em>{species.englishName}</em>
+                    <i aria-hidden="true" />
+                    <span>{species.latinName}</span>
+                  </p>
+
+                  <div className="detail-badges species-profile-badges">
+                    <span className="pill pill--group">{species.group}</span>
+                    {taxonomy && <span className="pill">{taxonomy}</span>}
+                    <span className="pill">{species.residency}</span>
+                    {species.protection && <span className="pill pill--protect">{species.protection}</span>}
+                    {species.endemic && <span className="pill pill--endemic">中国特有</span>}
+                    <span className={cx('pill species-profile-iucn', `iucn-${species.iucn}`)}>
+                      {IUCN_LABEL[species.iucn]} · {species.iucn}
+                    </span>
+                  </div>
+
+                  <p className="species-profile-desc">{species.description}</p>
+
+                  <dl className="species-profile-facts">
+                    <div>
+                      <dt>体长</dt>
+                      <dd>{species.length || '—'}</dd>
+                    </div>
+                    <div>
+                      <dt>居留型</dt>
+                      <dd>{species.residency || '—'}</dd>
+                    </div>
+                    <div>
+                      <dt>保护级别</dt>
+                      <dd>{species.protection ?? '未列入国家重点保护名录'}</dd>
+                    </div>
+                    <div className="species-profile-facts-wide">
+                      <dt>栖息地</dt>
+                      <dd>{species.habitat || '—'}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="species-profile-actions">
+                    <span className={cx('species-collected-badge', !collected && 'is-empty')}>
+                      <Camera size={16} aria-hidden="true" />
+                      {collected
+                        ? `已收录 ${species.sightings.length} 张照片 · ${species.sightings.length} 次相遇`
+                        : '尚未收录 · 等待第一张照片'}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="btn btn-dark"
+                        onClick={() => onAddForSpecies(species.id)}
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                        为它添加照片
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-            )}
-          </div>
+            );
+          }
 
-          <div className="species-profile-info">
-            <span className="eyebrow species-profile-eyebrow">
-              <i>S—{String(number).padStart(2, '0')}</i>
-              Avian Index · 图鉴档案
-            </span>
-            <h1 className="species-profile-name">{species.name}</h1>
-            <p className="species-profile-latin">
-              <em>{species.englishName}</em>
-              <i aria-hidden="true" />
-              <span>{species.latinName}</span>
-            </p>
-
-            <div className="detail-badges species-profile-badges">
-              <span className="pill pill--group">{species.group}</span>
-              {taxonomy && <span className="pill">{taxonomy}</span>}
-              <span className="pill">{species.residency}</span>
-              {species.protection && <span className="pill pill--protect">{species.protection}</span>}
-              {species.endemic && <span className="pill pill--endemic">中国特有</span>}
-              <span className={cx('pill species-profile-iucn', `iucn-${species.iucn}`)}>
-                {IUCN_LABEL[species.iucn]} · {species.iucn}
-              </span>
-            </div>
-
-            <p className="species-profile-desc">{species.description}</p>
-
-            <dl className="species-profile-facts">
-              <div>
-                <dt>体长</dt>
-                <dd>{species.length || '—'}</dd>
-              </div>
-              <div>
-                <dt>居留型</dt>
-                <dd>{species.residency || '—'}</dd>
-              </div>
-              <div>
-                <dt>保护级别</dt>
-                <dd>{species.protection ?? '未列入国家重点保护名录'}</dd>
-              </div>
-              <div className="species-profile-facts-wide">
-                <dt>栖息地</dt>
-                <dd>{species.habitat || '—'}</dd>
-              </div>
-            </dl>
-
-            <div className="species-profile-actions">
-              <span className={cx('species-collected-badge', !collected && 'is-empty')}>
-                <Camera size={16} aria-hidden="true" />
-                {collected
-                  ? `已收录 ${species.sightings.length} 张照片 · ${species.sightings.length} 次相遇`
-                  : '尚未收录 · 等待第一张照片'}
-              </span>
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="btn btn-dark"
-                  onClick={() => onAddForSpecies(species.id)}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  为它添加照片
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <section className="species-gallery" aria-labelledby="species-gallery-title">
-          <div className="species-gallery-head">
-            <div>
-              <span className="eyebrow">
-                <i>02</i>
-                Field Records · 影像记录
-              </span>
-              <h2 id="species-gallery-title" className="section-title">
-                {species.name}
-                <span className="title-dot">.</span>
-              </h2>
-            </div>
-            <p className="section-desc">
-              {collected
-                ? '这里只按鸟种归纳照片。点开任意一张，可以查看拍摄时间、地点、完整 EXIF 与拍摄备注。'
-                : '上传照片时选择这个鸟种，它会自动出现在这里并计入图鉴收集进度。'}
-            </p>
-          </div>
-
-          {collected ? (
-            <div className="gallery-photo-grid">
-              {species.sightings.map((record) => (
-                <PhotoTile key={record.id} record={record} onOpen={onOpenSighting} />
-              ))}
-            </div>
-          ) : (
-            <div className="species-gallery-empty">
-              <Feather size={32} strokeWidth={1.3} aria-hidden="true" />
-              <div>
-                <strong>这个物种还没有影像记录</strong>
-                <p>
-                  {isAdmin
-                    ? '点击「为它添加照片」，上传第一张照片即可点亮这张图鉴卡。'
-                    : '它还在等待站主在野外遇见并记录。'}
+          return (
+            <section
+              key="gallery"
+              className="species-gallery"
+              aria-labelledby="species-gallery-title"
+            >
+              <div className="species-gallery-head">
+                <div>
+                  <span className="eyebrow">
+                    <i>02</i>
+                    Field Records · 影像记录
+                  </span>
+                  <h2 id="species-gallery-title" className="section-title">
+                    {species.name}
+                    <span className="title-dot">.</span>
+                  </h2>
+                </div>
+                <p className="section-desc">
+                  {collected
+                    ? '这里只按鸟种归纳照片。点开任意一张，可以查看拍摄时间、地点、完整 EXIF 与拍摄备注。'
+                    : '上传照片时选择这个鸟种，它会自动出现在这里并计入图鉴收集进度。'}
                 </p>
               </div>
-              {isAdmin && (
-                <button type="button" className="btn btn-dark" onClick={() => onAddForSpecies(species.id)}>
-                  <Plus size={16} aria-hidden="true" />
-                  添加第一张照片
-                </button>
+
+              {collected ? (
+                <div className="gallery-photo-grid">
+                  {species.sightings.map((record) => (
+                    <PhotoTile key={record.id} record={record} onOpen={onOpenSighting} />
+                  ))}
+                </div>
+              ) : (
+                <div className="species-gallery-empty">
+                  <Feather size={32} strokeWidth={1.3} aria-hidden="true" />
+                  <div>
+                    <strong>这个物种还没有影像记录</strong>
+                    <p>
+                      {isAdmin
+                        ? '点击「为它添加照片」，上传第一张照片即可点亮这张图鉴卡。'
+                        : '它还在等待站主在野外遇见并记录。'}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="btn btn-dark"
+                      onClick={() => onAddForSpecies(species.id)}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      添加第一张照片
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </section>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

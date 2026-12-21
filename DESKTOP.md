@@ -1,0 +1,160 @@
+# 羽迹桌面端 · 内容工作台（Yuji Atlas Studio）
+
+> 本地优先的观鸟图鉴内容工作台：照片、物种词条、页面布局与展示顺序都在桌面里改；点一次 **「一键同步到网页」**，内容就会提交到 GitHub，GitHub Actions 自动重建 GitHub Pages。
+
+![桌面工作台概览](./docs/desktop-overview.png)
+
+## 为什么要桌面端
+
+浏览器后台（`/admin`）解决的是「上传照片、改首页大图」。桌面端把整本站当作可编辑内容：
+
+| 模块 | 可以编辑什么 |
+| --- | --- |
+| **照片** | 新增、编辑、删除远端照片；内置示例照片可改鸟种、备注、时间、地点、EXIF、标签，也可隐藏/恢复；照片全局顺序；更换照片（上传新照片时自动压缩成展示图 + 缩略图） |
+| **物种词条** | 35 个内置物种 + 自定义物种的全部字段：中文名、英文名、学名、生态类群、目、科、居留型、IUCN、保护级别、中国特有、体长、栖息地、简介；可恢复内置默认词条 |
+| **页面布局** | 首页 / 图鉴总览 / 物种档案页 / 关于页的区块顺序与启用/停用；改写标题、导语、最近收录数量与标题、快捷入口文案、关于页故事 / 三则原则 / 随身器材 / 结尾引言；首页主标题与开场文字 |
+| **图片与顺序** | 首页轮播（多图自动播放，可增删、调序、设为主图）、最近收录鸟种顺序、图鉴物种顺序（决定 `S—01` 编号）、全部照片顺序、每个物种的封面 |
+| **同步发布** | 查看 GitHub 连接与 Pages 地址；设备码登录或手动 Token；查看上次同步、提交、Actions 链接与逐步日志；一键发布并自动验证线上 JSON |
+
+所有编辑先写进本机数据目录；**只有点击「保存更改」才会写入本机配置，只有点击「一键同步到网页」才会改动线上内容。**
+
+## 使用方式（Windows 便携版）
+
+1. 解压 `Yuji-Atlas-Studio-win32-x64.zip` 到任意**可写目录**（例如 `D:\Yuji Atlas Studio\`）。
+2. 双击 `Yuji Atlas Studio.exe`。首次启动会开一个小窗口（本地服务在随机回环端口，不对外网开放）。
+3. 左侧进入各个模块编辑；顶部 **「保存更改」** 写入本机；右上角 **「一键同步到网页」** 发布。
+4. 菜单 **文件 → 在浏览器中打开本地预览**（`Ctrl+Shift+P`）可以先看本机预览，不经过 GitHub。
+5. 首次在一台新电脑上同步：左侧 **同步发布 → 连接 GitHub**；也可以展开 **手动填写 GitHub Token（备用）**。
+
+> 便携版没有代码签名，Windows SmartScreen 可能提示“未知发布者”；选择“仍要运行”即可。程序不会安装服务或驱动。
+
+### 数据保存在哪里
+
+| 用途 | 打包版（便携版） | 源码 / 开发模式 |
+| --- | --- | --- |
+| 站点内容、词条覆盖、布局、上传图 | `%APPDATA%\Yuji Atlas Studio\data\` | `./data/` |
+| 同步日志 | `%APPDATA%\Yuji Atlas Studio\logs\server.log` | `_tmp\electron-profile\logs\server.log` |
+| Chromium 缓存（可删） | `%APPDATA%\Yuji Atlas Studio\` | `_tmp\electron-profile\` |
+| 便携版程序 | `release\Yuji Atlas Studio-win32-x64\` | 仓库根目录（`pnpm desktop:dev`） |
+
+数据目录不会随程序更新而丢失；备份时直接复制 `data/` 文件夹即可（含 `uploads/`、`site.json` 等）。
+
+`data/` 内的主要文件：
+
+| 文件 | 内容 |
+| --- | --- |
+| `sightings.json` / `custom-species.json` / `settings.json` | 站主上传照片、自定义鸟种、首页主视觉设置（继承原有 Node 后台格式） |
+| `site.json` | 桌面端独有：`speciesOverrides`、`sampleOverrides`、`hiddenSampleIds`、`speciesOrder`、`photoOrder`、`heroSlides`、`recentSpecies`、`speciesCovers`、四页 blocks（含文案） |
+| `uploads/` | 上传照片的展示图与缩略图 |
+| `github-sync.json` | 本机保存的 GitHub 登录凭据（设备码或手动 Token），**只存在本机，不入库、不上传** |
+| `sync-state.json` | 上次同步的时间、提交、Actions 链接与日志摘要 |
+
+## GitHub 连接与一键同步
+
+### 连接 GitHub
+
+- **设备码授权（推荐）**：同步发布 → 连接 GitHub → 显示 8 位设备码与 `github.com/login/device` 链接 → 在浏览器输入设备码并授权 → 工作台自动保存 token。只需要一次。
+- **手动 Token（备用）**：设备码页面打不开或网络受限时，展开「手动填写 GitHub Token（备用）」，粘贴一个有 `repo` + `workflow` 权限的 Token（classic）或具备 Contents / Actions / Metadata 读写权限的 fine-grained Token。Token 用 `/user` 验证后保存到本机。
+- 当前仓库默认是 `Coordination7/yuji-bird-journal`、分支 `main`。**开发模式**下如果存在 `_tools/github-auth.json`，工作台会复用它（来源显示“本机开发凭据”），方便本地调试；打包版不包含 `_tools/`，会显示未连接，需用上面的方式连接。
+- 连接凭据只保存在数据目录的 `github-sync.json`，以后端服务调用 GitHub API；不会写进 `content.json`、提交或桌面前端代码。
+
+### 一键同步做了什么
+
+1. 若页面有未保存修改，先保存本机配置（`site.json` + 首页设置）。
+2. 将本机当前内容组装成 `public/api/content.json`（`sightings`、`species`、`settings.home`、`site`），并收集 `data/uploads/`。
+3. 读取远端 `main` 的最新提交树，只为发生变化的 blob 调 GitHub Git Data API 上传；删除不再被引用的旧 `public/uploads/` 文件。
+4. 创建一个提交（消息形如 `Sync from Yuji Studio · 2026/12/21 21:30:00`），更新 `main`，触发 `.github/workflows/deploy-pages.yml`。
+5. 轮询 GitHub Actions，等构建/部署完成（约 1–2 分钟），再带 cache-bust 请求线上 `api/content.json` 确认内容一致；同时把本地 `public/api/content.json` 与 `public/uploads/` 镜像更新（仅在仓库工作区中执行，便于之后再做整仓推送）。
+6. 全部完成后显示提交链接、Actions 链接与成功状态；失败会保留错误并显示日志。
+7. 若本机内容与远端一致，直接报告「线上内容已是最新」，不会制造空提交。
+
+**只同步** `public/api/content.json` 与 `public/uploads/`。不会上传：桌面程序本体、`_tools/`、`.env`、`data/`、GitHub token、本机路径、Node 服务端代码。
+
+> ⚠️ **单向发布**：一键同步是「本机 → 网页」，会用本机当前内容覆盖线上公开内容。本版没有实现“从网页拉取最新内容”。请固定在自己的电脑上编辑；若在别处改过 `public/api/content.json`，请先备份/合并，避免被下一次同步覆盖。
+
+### 首次同步前的自动检查
+
+- 若 GitHub 未连接：同步按钮会引导到同步发布页；`POST /api/studio/sync/run` 返回 400。
+- 若另一个同步正在进行：返回 409，页面会接管现有进度并继续轮询。
+- 关闭窗口不会中断已经提交到 GitHub 的构建；下次打开会在「同步发布」看到上次结果。
+
+## 本地预览与发布后的差异
+
+- 桌面端启动后同时提供本地公开站点：菜单「在浏览器中打开本地预览」打开 `http://127.0.0.1:<随机端口>/`。本地预览读取的是**本机数据**，因此会立即看到未同步的改动。
+- 同步后，线上由 GitHub Pages 构建产物提供；受 Pages/CDN 缓存影响，偶尔会晚几秒到几十秒。工作台会在同步末尾轮询线上 JSON，若只是 CDN 延迟会显示“已发布，CDN 可能稍后生效”。
+
+## 从源码运行与打包
+
+环境：Windows 10/11 x64、Node.js 22.12+（构建环境使用 Node 24）、pnpm 11。
+
+```powershell
+# 安装依赖（Electron 二进制按需下载；国内网络可设镜像）
+$env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
+pnpm install
+
+# 构建前端（含 /studio 工作台）
+pnpm build
+
+# 开发模式启动 Electron 桌面端（由应用自动启动本地服务）
+pnpm desktop:dev
+
+# 生成 Windows x64 便携包到 release/
+pnpm desktop:package
+```
+
+- `pnpm desktop:package` 依次执行：`vite build` → 复制 `server/`、`dist/`、`desktop/` 到 `_tmp/desktop-stage/` → 以 hoisted 方式安装 3 个运行时依赖（`dotenv`、`express`、`multer`）→ `@electron/packager` 打包 → 生成 `release/Yuji Atlas Studio-win32-x64/` 与 `release/Yuji-Atlas-Studio-win32-x64.zip`（约 155 MB）。
+- 首次打包需要 Electron 运行时 zip。脚本会从 `https://npmmirror.com/mirrors/electron/<版本>/electron-v<版本>-win32-x64.zip` 下载到 `_tmp/electron-zips/` 并缓存；也可以提前手动放入该目录。
+- 若当前 shell 里带有 `ELECTRON_RUN_AS_NODE=1`（某些 Electron 宿主环境会继承），启动 Electron 前请先 `Remove-Item Env:ELECTRON_RUN_AS_NODE`。开发模式使用 `_tmp/electron-profile` 作为独立的 Chromium 配置目录，避免污染系统里其他 Electron 程序的缓存。
+- 打包脚本默认使用 `_tmp/electron-zips` 里的 Electron 45.8.2 与 `_tmp/desktop-stage/node_modules`；可加 `--skip-build` / `--skip-install` 复用已有产物调试。
+- 只打包了 Windows x64；没有做 macOS / Linux 包、自动更新与代码签名。
+
+### 主要文件
+
+| 路径 | 作用 |
+| --- | --- |
+| `desktop/main.cjs` | Electron 主进程：单实例、选随机端口、启动本地 Node 服务、加载 `/studio`、外部链接交给系统浏览器、菜单与日志 |
+| `desktop/build.mjs` | 桌面打包脚本（vite build + 生产依赖 staging + @electron/packager + zip） |
+| `desktop/icon.ico` / `icon.png` | 桌面应用图标 |
+| `server/studio.mjs` | 回环地址启用的 Studio API：状态、保存 site/home、照片 CRUD、GitHub 连接、同步任务 |
+| `server/sync.mjs` | GitHub 设备码/Token 管理、Git Data API 提交、Actions 轮询、线上 JSON 验证、本地镜像 |
+| `src/studio/**` | 桌面工作台 React UI（6 个模块、独立 `studio.css`，通过 `src/main.tsx` 在 `/studio` 懒加载） |
+| `src/lib/siteConfig.ts` | 共享的 `SiteConfig` 类型、默认配置、normalize 与合并/排序/轮播 helpers |
+| `src/App.tsx` 等 | 公共站点消费 `content.site`：词条覆盖、示例覆盖、排序、封面、轮播与页面 blocks |
+
+## 安全与边界
+
+- Studio API 只在服务器绑定 `127.0.0.1` / `localhost` 时启用；公网部署（如 `HOST=0.0.0.0`）不会注册 `/api/studio/*`，GitHub Pages 也没有后端。可通过 `STUDIO_ENABLED=0` 显式关闭。
+- 桌面窗口关闭 `nodeIntegration`、开启 `contextIsolation` 与 `sandbox`；渲染层只访问本地 HTTP API。外部 `http(s)` 链接用系统浏览器打开。
+- 运行桌面端不需要知道 `.env` 里的管理员密码；Electron 启动本地服务时会用随机管理员密码与会话密钥。也请勿在不可信的网络里把本地端口转发出去。
+- 本版是“本机为唯一编辑源”的单向同步；多台电脑同时编辑或云端手动改 `content.json` 时需要先自行合并/备份。
+- 内置示例照片的**图片文件**不能替换（可以改文字信息与归属鸟种，或上传新照片并隐藏旧示例）；自定义鸟种可在添加照片时创建，桌面词条页可编辑其全部字段，但不提供单独删除鸟种。
+- 页面布局是在固定的内容块类型上做「开关 + 排序 + 文案」：首页（主视觉 / 跑马灯 / 图鉴概览 / 最近收录 / 快捷入口）、图鉴（标题导语 / 筛选搜索 / 网格）、物种页（档案 / 照片总览）、关于（故事 / 原则 / 器材 / 引言）。不支持任意拖拽新增自定义 HTML 区块。
+- 尚未实现：从 GitHub 拉取、同步冲突检测、多选批量修改、版本历史/撤销（除浏览器页面内未保存草稿）；自动更新与签名也暂未做。
+
+## 验证清单（开发时）
+
+```powershell
+# 公共站回归（独立测试库，空目录）
+$env:TEST_BASE_URL='http://127.0.0.1:4180/'; $env:TEST_ADMIN_PASSWORD='<test-password>'
+node scripts/visual-check.mjs
+node scripts/interaction-test.mjs
+node scripts/verify-build.mjs
+
+# Studio：同一测试服务上（会修改 site 后恢复空 site）
+node scripts/studio-test.mjs
+
+# Electron 外壳：开发/打包后可用 Playwright 的 _electron 启动验证
+# 也可直接双击 release\Yuji Atlas Studio-win32-x64\Yuji Atlas Studio.exe
+```
+
+> `interaction-test.mjs` 等公共脚本会修改测试数据，连续运行前请清空 `_testdata_main` 并重启测试服务。`scripts/studio-test.mjs` 是桌面工作台的最小端到端检查（如有缺失，以仓库当前脚本为准）。
+>
+> 本机验证记录（2026-12-21）：`tsc -b`、`vite build`、visual / interaction / responsive / keyboard / verify-build 全通过；桌面内容流（词条修改→保存→刷新→公开页生效→恢复默认、布局重排/隐藏→公开页、首页轮播→公开页、示例备注→公开页）通过；真实「一键同步」提交与 Pages 构建通过并验证线上 `content.json`；Windows 便携包可启动并加载 `/studio`。
+
+## 下一步可加
+
+- 从 GitHub 拉取（pull）与冲突提示/三路合并；同步前 diff 预览；
+- 更多页面块与主题变量（色彩、字体、圆角、首页版式预设）；
+- 批量照片整理（拖拽多选、标签、地点批量修改）；
+- 应用自动更新、代码签名、安装器与 macOS 构建；
+- 桌面端把照片批量导出为静态站点目录（离线发布包）。

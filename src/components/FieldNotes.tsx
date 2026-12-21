@@ -1,90 +1,196 @@
+import { Fragment } from 'react';
 import { Camera, Eye, Feather, ShieldCheck } from 'lucide-react';
+import { cx } from '../lib/format';
+import type {
+  AboutBlock,
+  AboutGearBlock,
+  AboutPrinciplesBlock,
+  AboutQuoteBlock,
+  AboutStoryBlock,
+  PrincipleItem,
+} from '../lib/siteConfig';
 
-const PRINCIPLES = [
-  {
-    number: '01',
-    icon: Eye,
-    title: '留一点距离',
-    text: '用长焦代替靠近，用等待代替追逐。不为了画面惊飞一只正在休息的鸟。',
-  },
-  {
-    number: '02',
-    icon: ShieldCheck,
-    title: '不公开敏感坐标',
-    text: '对珍稀、营巢或越冬的鸟种，公开记录只保留到县域范围，给它们留一片安静。',
-  },
-  {
-    number: '03',
-    icon: Camera,
-    title: '让参数说真话',
-    text: '每张照片都保留真实的机身、镜头与曝光信息。EXIF 不会美化画面，它只负责如实作证。',
-  },
-];
+interface FieldNotesProps {
+  config: { blocks: AboutBlock[] };
+}
 
-export default function FieldNotes() {
+const PRINCIPLE_ICONS: Record<PrincipleItem['icon'], typeof Eye> = {
+  eye: Eye,
+  shield: ShieldCheck,
+  camera: Camera,
+};
+
+type NotesBlock = Exclude<AboutBlock, AboutQuoteBlock>;
+type NotesGroup =
+  | { kind: 'notes'; blocks: NotesBlock[] }
+  | { kind: 'quote'; block: AboutQuoteBlock };
+
+/** Heading lines: `\n` splits lines; the final line carries the brand red dot. */
+function TitleLines({ text }: { text: string }) {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  const lastIndex = lines.length - 1;
+  const lastLine = lines[lastIndex].replace(/[.。]+$/, '');
   return (
-    <section className="section notes-section about-section" aria-labelledby="notes-title">
+    <>
+      {lines.map((line, index) => (
+        <Fragment key={`${index}-${line}`}>
+          {index > 0 && <br />}
+          {index === lastIndex ? lastLine : line}
+          {index === lastIndex && <span className="title-dot">.</span>}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+function StoryCopy({ block }: { block: AboutStoryBlock }) {
+  const paragraphs = block.paragraphs.filter((paragraph) => paragraph.trim() !== '');
+  return (
+    <>
+      <span className="eyebrow">
+        <i>03</i>
+        {block.eyebrow}
+      </span>
+      <h1 id="notes-title" className="section-title notes-title">
+        <TitleLines text={block.title} />
+      </h1>
+      {block.lead.trim() !== '' && <p className="notes-lead">{block.lead}</p>}
+      {paragraphs.map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+    </>
+  );
+}
+
+function GearRow({ block }: { block: AboutGearBlock }) {
+  return (
+    <div className="gear-row">
+      <span className="gear-label">{block.label}</span>
+      <ul className="gear-list" aria-label="常用拍摄器材">
+        {block.items.map((item, index) => (
+          <li key={`${item}-${index}`}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Principles({ block }: { block: AboutPrinciplesBlock }) {
+  return (
+    <div className="principles" aria-label="图鉴手记三则">
+      {block.items.map((item, index) => {
+        const Icon = PRINCIPLE_ICONS[item.icon] ?? Eye;
+        return (
+          <article className="principle" key={`${item.number}-${index}`}>
+            <div className="principle-top">
+              <span className="principle-num">{item.number}</span>
+              <span className="principle-icon" aria-hidden="true">
+                <Icon size={19} strokeWidth={1.7} />
+              </span>
+            </div>
+            <div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function FieldNotes({ config }: FieldNotesProps) {
+  const enabledBlocks = config.blocks.filter((block) => block.enabled);
+
+  // Quote blocks stand on their own; the remaining blocks flow through the
+  // two-column notes grid (story + gear in the copy column, principles beside).
+  const groups: NotesGroup[] = [];
+  for (const block of enabledBlocks) {
+    if (block.id === 'quote') {
+      groups.push({ kind: 'quote', block });
+      continue;
+    }
+    const previous = groups[groups.length - 1];
+    if (previous && previous.kind === 'notes') previous.blocks.push(block);
+    else groups.push({ kind: 'notes', blocks: [block] });
+  }
+
+  const hasStory = enabledBlocks.some((block) => block.id === 'story');
+
+  return (
+    <section
+      className="section notes-section about-section"
+      aria-labelledby={hasStory ? 'notes-title' : undefined}
+      aria-label={hasStory ? undefined : '关于这本图鉴'}
+    >
       <div className="notes-wash" aria-hidden="true" />
       <div className="container">
-        <div className="notes-grid">
-          <div className="notes-copy">
-            <span className="eyebrow">
-              <i>03</i>
-              About · 关于这本图鉴
-            </span>
-            <h1 id="notes-title" className="section-title notes-title">
-              先看见，
-              <br />
-              再按下快门<span className="title-dot">.</span>
-            </h1>
-            <p className="notes-lead">“照片是相遇的凭证，不是占有的证明。”</p>
-            <p>
-              羽迹是一本持续更新的私人观鸟图鉴。从 2025 年春天开始，我把每一次与野鸟的相遇收进这里：
-              一张照片、一个鸟种、一个地点，和相机替我留下的那一行参数。
-            </p>
-            <p>
-              我喜欢在清晨出门，沿着水边或林缘慢慢走。大多数时候什么也遇不到，但偶尔，
-              会有一只鸟愿意多停留几秒。那些几秒，就是这张图鉴被慢慢填满的原因。
-            </p>
+        {groups.map((group, groupIndex) => {
+          if (group.kind === 'quote') {
+            return (
+              <div key={`quote-${groupIndex}`} className="notes-quote">
+                <span className="notes-quote-mark" aria-hidden="true">
+                  <Feather size={24} strokeWidth={1.6} />
+                </span>
+                <blockquote>{group.block.text}</blockquote>
+                <cite>{group.block.cite}</cite>
+              </div>
+            );
+          }
 
-            <div className="gear-row">
-              <span className="gear-label">随身器材</span>
-              <ul className="gear-list" aria-label="常用拍摄器材">
-                <li>Nikon Z8</li>
-                <li>NIKKOR Z 600mm f/4 TC VR S</li>
-                <li>NIKKOR Z 400mm f/4.5 VR S</li>
-              </ul>
+          const principles = group.blocks.find(
+            (block): block is AboutPrinciplesBlock => block.id === 'principles',
+          );
+          const copyBlocks = group.blocks.filter(
+            (block): block is AboutStoryBlock | AboutGearBlock =>
+              block.id === 'story' || block.id === 'gear',
+          );
+          const firstCopyIndex = group.blocks.findIndex(
+            (block) => block.id === 'story' || block.id === 'gear',
+          );
+          const principlesIndex = group.blocks.findIndex((block) => block.id === 'principles');
+          const copyFirst = firstCopyIndex >= 0 && (principlesIndex < 0 || firstCopyIndex < principlesIndex);
+
+          const copyColumn =
+            copyBlocks.length > 0 ? (
+              <div className="notes-copy">
+                {copyBlocks.map((block) =>
+                  block.id === 'story' ? (
+                    <StoryCopy key="story" block={block} />
+                  ) : (
+                    <GearRow key="gear" block={block} />
+                  ),
+                )}
+              </div>
+            ) : null;
+          const principlesColumn = principles ? (
+            <Principles key="principles" block={principles} />
+          ) : null;
+          const singleColumn = !copyColumn || !principlesColumn;
+
+          return (
+            <div
+              key={`notes-${groupIndex}`}
+              className={cx('notes-grid', singleColumn && 'notes-grid--single')}
+            >
+              {copyFirst ? (
+                <>
+                  {copyColumn}
+                  {principlesColumn}
+                </>
+              ) : (
+                <>
+                  {principlesColumn}
+                  {copyColumn}
+                </>
+              )}
             </div>
-          </div>
-
-          <div className="principles" aria-label="图鉴手记三则">
-            {PRINCIPLES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <article className="principle" key={item.number}>
-                  <div className="principle-top">
-                    <span className="principle-num">{item.number}</span>
-                    <span className="principle-icon" aria-hidden="true">
-                      <Icon size={19} strokeWidth={1.7} />
-                    </span>
-                  </div>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="notes-quote">
-          <span className="notes-quote-mark" aria-hidden="true">
-            <Feather size={24} strokeWidth={1.6} />
-          </span>
-          <blockquote>快门只负责留住光。等待、距离与克制，是镜头之外的事。</blockquote>
-          <cite>— 羽迹 · 野外手记</cite>
-        </div>
+          );
+        })}
       </div>
     </section>
   );

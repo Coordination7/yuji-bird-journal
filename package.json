@@ -2,6 +2,9 @@
   "name": "yuji-bird-journal",
   "private": true,
   "version": "1.0.0",
+  "description": "羽迹 · 观鸟图鉴与桌面内容工作台",
+  "author": "Coordination7",
+  "main": "desktop/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n api,web -c green,cyan \"pnpm dev:api\" \"pnpm dev:web\"",
@@ -10,11 +13,15 @@
     "build": "tsc -b && vite build",
     "start": "node server/index.mjs",
     "serve": "node server/index.mjs",
+    "desktop:dev": "electron .",
+    "desktop:prepare": "vite build",
+    "desktop:package": "node desktop/build.mjs",
     "check:visual": "node scripts/visual-check.mjs",
     "check:interaction": "node scripts/interaction-test.mjs",
     "check:responsive": "node scripts/responsive-check.mjs",
     "check:keyboard": "node scripts/keyboard-test.mjs",
-    "check:build": "node scripts/verify-build.mjs"
+    "check:build": "node scripts/verify-build.mjs",
+    "check:studio": "node scripts/studio-test.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -29,10 +36,12 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^10.1.0",
+    "electron": "45.8.2",
     "playwright-core": "^1.66.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.5"

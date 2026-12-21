@@ -29,10 +29,12 @@ for (const link of links) {
 }
 for (const required of [
   'server/index.mjs', 'server/auth.mjs', 'server/store.mjs', 'server/validation.mjs',
-  'Dockerfile', 'docker-compose.yml', '.env.example', 'DEPLOY.md', 'CREDITS.md',
+  'Dockerfile', 'docker-compose.yml', '.env.example', 'DEPLOY.md', 'DESKTOP.md', 'CREDITS.md',
   'src/pages/HomePage.tsx', 'src/pages/AtlasPage.tsx', 'src/pages/SpeciesPage.tsx',
   'src/pages/MapPage.tsx', 'src/pages/AboutPage.tsx', 'src/lib/router.tsx',
   'src/lib/site.ts', 'public/api/content.json', 'public/uploads/.gitkeep',
+  'src/lib/siteConfig.ts', 'src/studio/StudioApp.tsx', 'server/studio.mjs', 'server/sync.mjs',
+  'desktop/main.cjs', 'desktop/build.mjs', 'desktop/icon.ico',
   '.github/workflows/deploy-pages.yml',
 ]) {
   assert.ok(existsSync(join(root, required)), `expected project file missing: ${required}`);
@@ -51,9 +53,11 @@ assert.ok(photoFiles.filter((f) => f.endsWith('-1280.webp')).length >= 17);
 const jsFiles = readdirSync(join(root, 'dist', 'assets')).filter((f) => f.endsWith('.js'));
 const cssFiles = readdirSync(join(root, 'dist', 'assets')).filter((f) => f.endsWith('.css'));
 assert.ok(jsFiles.length >= 5, 'route/admin code should be split into lazy chunks');
-assert.equal(cssFiles.length, 1);
+assert.ok(cssFiles.some((f) => f.startsWith('index-')), 'public site CSS chunk should exist');
+assert.ok(cssFiles.some((f) => f.startsWith('StudioApp-')), 'desktop Studio CSS should be a separate lazy chunk');
 assert.ok(jsFiles.some((f) => f.startsWith('MapPage-')), 'map page should be a lazy chunk');
 assert.ok(jsFiles.some((f) => f.startsWith('RecordModal-')), 'record form should be a lazy chunk');
+assert.ok(jsFiles.some((f) => f.startsWith('StudioApp-')), 'desktop Studio JS should be a lazy chunk');
 
 const BASE = (process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/').replace(/\/?$/, '/');
 let served = false;
@@ -83,7 +87,7 @@ console.log(JSON.stringify({
   photoFiles: photoFiles.length,
   jsFiles: jsFiles.length,
   jsBytes: jsFiles.reduce((sum, file) => sum + statSync(join(root, 'dist', 'assets', file)).size, 0),
-  cssBytes: statSync(join(root, 'dist', 'assets', cssFiles[0])).size,
+  cssBytes: cssFiles.reduce((sum, file) => sum + statSync(join(root, 'dist', 'assets', file)).size, 0),
   previewDocs: readdirSync(join(root, 'docs')).length,
   backendHealthChecked: served,
 }, null, 2));

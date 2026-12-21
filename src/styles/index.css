@@ -1119,6 +1119,111 @@ img {
   transform: rotate(8deg) scale(1.05);
 }
 
+/* Homepage hero slideshow — only rendered when the editable hero has >1 slide. */
+.hero-carousel {
+  position: absolute;
+  z-index: 3;
+  right: 84px;
+  bottom: 28px;
+  /* Stay clear of the EXIF note card that overlaps the frame's lower-left. */
+  left: 232px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hero-carousel-btn {
+  display: grid;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid rgba(246, 240, 226, 0.3);
+  border-radius: 50%;
+  background: rgba(12, 26, 21, 0.42);
+  color: var(--cream);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.hero-carousel-btn:hover {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.hero-carousel-dots {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  border-radius: 999px;
+  background: rgba(12, 26, 21, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hero-carousel-dots::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-carousel-dot {
+  position: relative;
+  flex-shrink: 0;
+  width: 16px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: width 0.3s ease;
+}
+
+.hero-carousel-dot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(246, 240, 226, 0.48);
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.3s ease,
+    background 0.3s ease;
+}
+
+.hero-carousel-dot:hover::before {
+  background: rgba(246, 240, 226, 0.85);
+}
+
+.hero-carousel-dot.is-active {
+  width: 28px;
+}
+
+.hero-carousel-dot.is-active::before {
+  width: 20px;
+  background: var(--cream);
+}
+
+.hero-carousel-btn:focus-visible,
+.hero-carousel-dot:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
 .hero-stamp {
   position: absolute;
   z-index: 3;
@@ -2804,6 +2909,12 @@ img {
   border-top: 1px solid var(--line);
 }
 
+.notes-copy > .gear-row:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .gear-label {
   margin-right: 4px;
   color: var(--muted);
@@ -2946,6 +3057,32 @@ img {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* About page blocks can be reordered or hidden; collapse the two-column notes
+   grid when only one column is present. */
+.notes-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.notes-grid--single .notes-copy {
+  max-width: 720px;
+}
+
+.notes-grid--single .principles {
+  max-width: 780px;
+}
+
+.notes-quote + .notes-grid {
+  margin-top: clamp(46px, 5.4vw, 76px);
+}
+
+.notes-section .container > .notes-quote:first-child {
+  margin-top: 0;
+}
+
+.notes-quote + .notes-quote {
+  margin-top: clamp(24px, 3vw, 36px);
 }
 
 /* ==========================================================================
@@ -6178,6 +6315,26 @@ img {
   transform: translate(2px, -2px);
 }
 
+/* Editable homepage blocks: single-column fallback and spacing when the
+   overview + recent pairing is reordered or one of the two is disabled. */
+.overview-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.overview-grid--single .collection-card {
+  max-width: 780px;
+}
+
+.home-overview .recent-block + .overview-heading,
+.home-overview .quick-links + .overview-heading,
+.home-overview .overview-grid + .overview-heading {
+  margin-top: clamp(34px, 4.2vw, 54px);
+}
+
+.home-overview > .container > .overview-heading:first-child {
+  margin-top: 0;
+}
+
 /* ==========================================================================
    Atlas page (species collection)
    ========================================================================== */
@@ -7912,6 +8069,34 @@ img {
   .notes-quote cite {
     flex-basis: 100%;
     padding-left: 62px;
+  }
+
+  /* On narrow screens the EXIF note card is hidden and the caption hugs the
+     bottom edge, so the slideshow controls move up under the photo badges. */
+  .hero-carousel {
+    top: 56px;
+    right: 16px;
+    bottom: auto;
+    left: 16px;
+    justify-content: space-between;
+  }
+
+  .hero-carousel-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hero-carousel-dots {
+    padding: 2px 7px;
+  }
+
+  .hero-carousel-dot {
+    width: 14px;
+    height: 24px;
+  }
+
+  .hero-carousel-dot.is-active {
+    width: 24px;
   }
 }
 

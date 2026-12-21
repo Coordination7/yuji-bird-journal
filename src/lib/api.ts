@@ -1,6 +1,7 @@
 import type { BirdSpecies } from '../data/species';
 import type { HomeSettings, SightingDraft, SightingRecord } from './types';
 import { STATIC_SITE } from './site';
+import { normalizeSiteConfig, type SiteConfig } from './siteConfig';
 
 const BASE = import.meta.env.BASE_URL || './';
 const API_ROOT = `${BASE.replace(/\/+$/, '')}/api`;
@@ -24,6 +25,7 @@ export interface ContentPayload {
   sightings: SightingRecord[];
   species: BirdSpecies[];
   settings: { home: HomeSettings };
+  site: SiteConfig;
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -104,6 +106,7 @@ function normalizeContent(raw: {
   sightings?: SightingRecord[];
   species?: BirdSpecies[];
   settings?: { home?: Partial<HomeSettings> };
+  site?: unknown;
 }): ContentPayload {
   const home = raw.settings?.home;
   return {
@@ -116,6 +119,7 @@ function normalizeContent(raw: {
         subtitle: typeof home?.subtitle === 'string' ? home.subtitle : '',
       },
     },
+    site: normalizeSiteConfig(raw.site),
   };
 }
 
@@ -137,6 +141,7 @@ export async function getContent(): Promise<ContentPayload> {
     sightings?: SightingRecord[];
     species?: BirdSpecies[];
     settings?: { home?: Partial<HomeSettings> };
+    site?: unknown;
   }>('/content');
   return normalizeContent(raw);
 }

@@ -11,6 +11,8 @@ import { randomBytes } from 'node:crypto';
 import { JournalStore } from './store.mjs';
 import { createAuth } from './auth.mjs';
 import { HttpError, normalizeDraft } from './validation.mjs';
+import { SiteSyncer } from './sync.mjs';
+import { registerStudioRoutes } from './studio.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 loadDotenv({ path: join(ROOT, '.env'), quiet: true });
@@ -73,6 +75,14 @@ function getUploadedFiles(req) {
 async function main() {
   const store = new JournalStore(DATA_DIR);
   await store.init();
+  const syncer = new SiteSyncer({
+    store,
+    root: ROOT,
+    dataDir: DATA_DIR,
+    repo: process.env.GITHUB_REPO || 'yuji-bird-journal',
+    branch: process.env.GITHUB_BRANCH || 'main',
+  });
+  await syncer.init();
 
   const adminAuth = await resolveAdminPassword();
   const sessionInfo = resolveSessionSecret();
@@ -173,6 +183,22 @@ async function main() {
     },
   );
 
+  // ---- Desktop Studio API (loopback only) ----------------------------------
+  const studioEnabled =
+    process.env.STUDIO_ENABLED === '1' ||
+    (process.env.STUDIO_ENABLED !== '0' && ['127.0.0.1', 'localhost', '::1'].includes(HOST));
+  if (studioEnabled) {
+    registerStudioRoutes(app, {
+      store,
+      syncer,
+      uploadFields,
+      getUploadedFiles,
+      parseJsonField,
+      normalizeDraft,
+      enabled: true,
+    });
+  }
+
   app.use('/api', (req, res) => {
     res.status(404).json({ error: '接口不存在' });
   });
@@ -253,6 +279,7 @@ async function main() {
   const server = app.listen(PORT, HOST, () => {
     console.log(`\n羽迹 · 观鸟图鉴 已启动：http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
     console.log(`  公开站点：/            管理员 API：/api/admin/*`);
+    if (studioEnabled) console.log(`  桌面工作台：/studio    Studio API：/api/studio/*`);
     console.log(`  数据目录：${DATA_DIR}`);
     if (adminAuth.source === 'env') {
       console.log('  管理员密码来源：环境变量 ADMIN_PASSWORD');
