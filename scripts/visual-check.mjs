@@ -143,6 +143,8 @@ const species = await page.evaluate(() => ({
   breadcrumb: document.querySelector('.breadcrumbs')?.textContent?.replace(/\s+/g, ' ').trim(),
   breadcrumbTop: document.querySelector('.breadcrumbs')?.getBoundingClientRect().top,
   activeNav: document.querySelector('.desktop-nav a.is-active')?.textContent?.replace(/\s+/g, ' ').trim(),
+  galleryHeading: document.querySelector('#species-gallery-title')?.textContent?.trim(),
+  galleryFirstText: document.querySelector('.gallery-photo-info')?.textContent?.replace(/\s+/g, ' ').trim(),
   heroPhoto: (() => {
     const img = document.querySelector('.species-profile-photo img');
     return Boolean(img && img.complete && img.naturalWidth > 0);
@@ -155,17 +157,33 @@ assert.equal(species.heroPhoto, true);
 assert.ok(species.breadcrumb?.includes('飞羽图鉴'));
 assert.ok(species.breadcrumbTop > 70, 'breadcrumb should not be hidden under the fixed header');
 assert.ok(species.activeNav?.includes('图鉴'));
+assert.ok(species.galleryHeading?.startsWith('普通翠鸟'), 'gallery heading should be just the bird name');
+assert.ok(!species.galleryHeading?.includes('照片'), 'no 的照片 wording in the heading');
+assert.ok(!species.galleryFirstText?.includes('的照片'), 'no 的照片 wording');
+assert.ok(species.galleryFirstText?.includes('2026.12.16'));
+assert.ok(species.galleryFirstText?.includes('08:42'));
+assert.ok(species.galleryFirstText?.includes('西溪国家湿地公园'));
+assert.ok(species.galleryFirstText?.includes('1/2000 s'));
+assert.ok(!species.galleryFirstText?.includes('冬日清晨的收获'), 'overview should not show poetic titles');
 
 // Photo detail opens as a linkable overlay and closes back to the species page.
 await page.locator('.gallery-photo-media').first().click();
 await page.locator('.detail-modal').waitFor({ state: 'visible' });
 await page.waitForTimeout(500);
 assert.match(page.url(), /\/species\/common-kingfisher\?photo=sighting-017$/);
-assert.equal((await page.locator('#detail-title').innerText()).trim(), '冬日清晨的收获');
+const detailTitleText = (await page.locator('#detail-title').innerText()).replace(/\s+/g, ' ');
+assert.ok(detailTitleText.includes('2026.12.16'));
+assert.ok(detailTitleText.includes('08:42'));
+assert.ok(detailTitleText.includes('浙江 · 杭州 · 西溪国家湿地公园'));
+assert.ok(!detailTitleText.includes('冬日清晨的收获'), 'detail big heading is date/location, not a poetic title');
+assert.equal((await page.locator('#detail-remarks-title').innerText()).trim(), '备注');
+const remarkText = await page.locator('#detail-note').innerText();
+assert.ok(remarkText.includes('冬日清晨的收获。'), 'poetic text is preserved inside the remark');
+assert.ok(remarkText.includes('拍摄备注：'));
 assert.match(await page.locator('.detail-counter').innerText(), /01[\s\S]*02/);
 await page.screenshot({ path: join(shots, 'photo-detail-1440.png') });
 await page.locator('.detail-arrows button').nth(1).click();
-await page.waitForFunction(() => document.querySelector('#detail-title')?.textContent?.includes('初雪未落'));
+await page.waitForFunction(() => document.querySelector('#detail-title')?.textContent?.includes('2026.01.18'));
 await page.keyboard.press('Escape');
 await page.locator('.detail-modal').waitFor({ state: 'detached' });
 assert.equal(new URL(page.url()).search, '', 'closing the photo should remove ?photo from the URL');

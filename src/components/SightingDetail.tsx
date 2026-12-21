@@ -17,7 +17,15 @@ import {
   X,
 } from 'lucide-react';
 import type { BirdSpecies } from '../data/species';
-import { cx, formatCoords, formatDateTimeCN, formatFileSize, formatMegapixels } from '../lib/format';
+import {
+  cx,
+  formatCoords,
+  formatDateDot,
+  formatDateTimeCN,
+  formatFileSize,
+  formatMegapixels,
+  formatTime,
+} from '../lib/format';
 import { downloadShareCard } from '../lib/shareCard';
 import type { PhotoUrls, SightingRecord, ToastKind } from '../lib/types';
 import ModalShell from './ModalShell';
@@ -152,7 +160,7 @@ export default function SightingDetail({
             <img
               className="detail-photo"
               src={urls.full}
-              alt={`${species.name} · ${record.title}`}
+              alt={`${species.name} · ${formatDateDot(record.date)} · ${record.location.site}`}
               draggable={false}
             />
           </div>
@@ -205,8 +213,14 @@ export default function SightingDetail({
             </div>
           </div>
 
-          <h2 id="detail-title" className="detail-title">
-            {record.title}
+          <h2 id="detail-title" className="detail-title detail-title--photo">
+            <span className="detail-title-when">
+              {formatDateDot(record.date)}
+              <em>{formatTime(record.date)}</em>
+            </span>
+            <span className="detail-title-where">
+              {locationTitle} · {record.location.site}
+            </span>
           </h2>
 
           <div className="detail-species">
@@ -235,7 +249,21 @@ export default function SightingDetail({
             {species.endemic && <span className="pill pill--endemic">中国特有</span>}
           </div>
 
-          <p className="detail-note">{record.note}</p>
+          <section className="detail-remarks" aria-labelledby="detail-remarks-title">
+            <div className="detail-remarks-head">
+              <span>REMARKS</span>
+              <h3 id="detail-remarks-title">备注</h3>
+            </div>
+            {record.note?.trim() ? (
+              <p className="detail-note" id="detail-note">
+                {record.note}
+              </p>
+            ) : (
+              <p className="detail-note detail-note--empty" id="detail-note">
+                这张照片没有填写备注。
+              </p>
+            )}
+          </section>
 
           <section className="detail-exif" aria-label="EXIF 拍摄参数">
             <div className="detail-exif-head">
@@ -325,7 +353,7 @@ export default function SightingDetail({
           <section className="detail-location" aria-labelledby="detail-location-title">
             <div className="detail-section-head">
               <span>LOCATION</span>
-              <h3 id="detail-location-title">相遇的地方</h3>
+              <h3 id="detail-location-title">拍摄地点</h3>
             </div>
             <div className="detail-location-card">
               <span className="detail-location-pin" aria-hidden="true">

@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { IUCN_LABEL } from '../data/species';
-import { cx, formatDateDot, shortLocation } from '../lib/format';
+import { cx, formatDateDot, formatTime, shortLocation } from '../lib/format';
 import { Link } from '../lib/router';
 import { getPhotoUrls, type SightingRecord, type SpeciesWithSightings } from '../lib/types';
 
@@ -53,17 +53,17 @@ function PhotoTile({
         </span>
       </button>
       <div className="gallery-photo-info">
-        <div className="gallery-photo-meta">
-          <span>
-            <CalendarDays size={13} aria-hidden="true" />
+        <div className="gallery-photo-when">
+          <span className="gallery-photo-date">
+            <CalendarDays size={16} aria-hidden="true" />
             {formatDateDot(record.date)}
           </span>
-          <span>
-            <MapPin size={13} aria-hidden="true" />
-            {shortLocation(record.location.province, record.location.city)} · {record.location.site}
-          </span>
+          <span className="gallery-photo-time">{formatTime(record.date)}</span>
         </div>
-        {record.title && <p className="gallery-photo-title">{record.title}</p>}
+        <div className="gallery-photo-place">
+          <MapPin size={15} aria-hidden="true" />
+          {shortLocation(record.location.province, record.location.city)} · {record.location.site}
+        </div>
         <div className="photo-exif" aria-label="拍摄参数摘要">
           <span>{record.exif.focalLength ?? '—'}</span>
           <span>{record.exif.aperture ?? '—'}</span>
@@ -122,7 +122,7 @@ export default function SpeciesPage({
                 </span>
                 <span className="species-profile-caption">
                   <span>
-                    {formatDateDot(latest.date)} · {shortLocation(latest.location.province, latest.location.city)}
+                    {formatDateDot(latest.date)} {formatTime(latest.date)} · {shortLocation(latest.location.province, latest.location.city)}
                   </span>
                   <strong>{latest.location.site}</strong>
                 </span>
@@ -212,13 +212,13 @@ export default function SpeciesPage({
                 Field Records · 影像记录
               </span>
               <h2 id="species-gallery-title" className="section-title">
-                {collected ? `${species.name}的照片` : '等待第一张照片'}
+                {species.name}
                 <span className="title-dot">.</span>
               </h2>
             </div>
             <p className="section-desc">
               {collected
-                ? '这里只按鸟种归纳照片，不需要逐张撰写手记。点开任意一张，可以查看拍摄地点、完整 EXIF 与分享卡片。'
+                ? '这里只按鸟种归纳照片。点开任意一张，可以查看拍摄时间、地点、完整 EXIF 与拍摄备注。'
                 : '上传照片时选择这个鸟种，它会自动出现在这里并计入图鉴收集进度。'}
             </p>
           </div>

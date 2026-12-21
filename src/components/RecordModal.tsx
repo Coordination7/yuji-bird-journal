@@ -138,7 +138,7 @@ export default function RecordModal({
   const [speciesQuery, setSpeciesQuery] = useState(initialBird?.name ?? '');
   const [speciesOpen, setSpeciesOpen] = useState(false);
   const [customMode, setCustomMode] = useState(false);
-  const [storyOpen, setStoryOpen] = useState(Boolean(editing && (editing.title || editing.note)));
+  const [storyOpen, setStoryOpen] = useState(Boolean(editing?.note));
   const [custom, setCustom] = useState({
     name: '',
     englishName: '',
@@ -152,7 +152,6 @@ export default function RecordModal({
     description: '',
   });
 
-  const [title, setTitle] = useState(editing?.title ?? '');
   const [note, setNote] = useState(editing?.note ?? '');
   const [dateDate, setDateDate] = useState(editing ? formatInputDate(editing.date) : now.date);
   const [dateTime, setDateTime] = useState(editing ? formatInputTime(editing.date) : now.time);
@@ -390,7 +389,7 @@ export default function RecordModal({
       if (!Number.isFinite(n)) nextErrors.altitude = '海拔请填写数字';
       else altValue = Math.round(n * 10) / 10;
     }
-    if (note.length > 600) nextErrors.note = '手记请控制在 600 字以内';
+    if (note.length > 600) nextErrors.note = '备注请控制在 600 字以内';
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -429,7 +428,7 @@ export default function RecordModal({
     const draft: SightingDraft = {
       speciesId: finalSpeciesId,
       newSpecies,
-      title: title.trim(),
+      title: '',
       note: note.trim(),
       date: combineDateTime(dateDate, dateTime),
       location: {
@@ -655,7 +654,7 @@ export default function RecordModal({
                 <span className="record-step">02</span>
                 <div>
                   <h3 id="form-story-title">拍摄时间</h3>
-                  <p>通常已从照片 EXIF 自动读取；不用写长篇手记</p>
+                  <p>通常已从照片 EXIF 自动读取；备注选填</p>
                 </div>
               </div>
 
@@ -710,36 +709,25 @@ export default function RecordModal({
                     onClick={() => setStoryOpen((value) => !value)}
                   >
                     <Sparkles size={15} aria-hidden="true" />
-                    {storyOpen ? '收起标题与手记' : '添加标题与手记（选填）'}
+                    {storyOpen ? '收起拍摄备注' : '添加拍摄备注（选填）'}
                     <ChevronDown size={15} className="story-toggle-chevron" aria-hidden="true" />
                   </button>
-                  <span>不写也可以。图鉴只靠鸟种、时间和地点就能自动归纳。</span>
+                  <span>只会在照片详情里显示，不会出现在总览和首页。</span>
                 </div>
                 {storyOpen && (
                   <div className="story-fields form-field--full" id="record-story-fields">
                     <div className="form-field form-field--full">
-                      <label htmlFor="record-title">照片标题 <small>选填</small></label>
-                      <input
-                        id="record-title"
-                        type="text"
-                        value={title}
-                        onChange={(event) => setTitle(event.target.value)}
-                        maxLength={50}
-                        placeholder="例如：清晨的翠鸟（不填也可以）"
-                      />
-                    </div>
-                    <div className="form-field form-field--full">
                       <div className="form-label-row">
-                        <label htmlFor="record-note">观察手记 <small>选填</small></label>
+                        <label htmlFor="record-note">备注 <small>选填</small></label>
                         <span className="char-count">{note.length} / 600</span>
                       </div>
                       <textarea
                         id="record-note"
-                        rows={4}
+                        rows={3}
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                         maxLength={600}
-                        placeholder="那天天气怎么样？它正在做什么？不写也没关系。"
+                        placeholder="可以记下当时的光线、天气、拍摄距离、等待了多久，或任何想留在这张照片旁的情况。"
                         className={errors.note ? 'is-invalid' : ''}
                       />
                       {errors.note && <p className="form-error">{errors.note}</p>}
@@ -1025,8 +1013,8 @@ export default function RecordModal({
               <div className="form-section-head">
                 <span className="record-step">04</span>
                 <div>
-                  <h3 id="form-location-title">相遇的地方</h3>
-                  <p>地理位置会出现在图鉴与飞羽地图中</p>
+                  <h3 id="form-location-title">拍摄地点</h3>
+                  <p>拍摄地点会出现在图鉴与飞羽地图中</p>
                 </div>
               </div>
 

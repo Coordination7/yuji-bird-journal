@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowUpRight, LocateFixed, Minus, Plus } from 'lucide-react';
 import type { BirdSpecies } from '../data/species';
-import { clamp, cx, formatDateDot, shortLocation } from '../lib/format';
+import { clamp, cx, formatDateDot, formatTime, shortLocation } from '../lib/format';
 import { CHINA_MAP, groupSightingsByCity, projectLonLat } from '../lib/map';
 import { getPhotoUrls, type SightingRecord } from '../lib/types';
 
@@ -396,10 +396,12 @@ export default function BirdMap({
                           <span className="map-record-meta">
                             <time dateTime={record.date}>{formatDateDot(record.date)}</time>
                             <i aria-hidden="true" />
-                            {bird?.name ?? '未知鸟种'}
+                            {formatTime(record.date)}
                           </span>
-                          <strong>{record.title}</strong>
-                          <small>{record.location.site}</small>
+                          <strong>{record.location.site}</strong>
+                          <small>
+                            {bird?.name ?? '未知鸟种'} · {record.location.city}
+                          </small>
                         </span>
                         <ArrowUpRight size={18} className="map-record-arrow" aria-hidden="true" />
                       </button>

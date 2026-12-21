@@ -144,13 +144,12 @@ export async function buildShareCard(
   ctx.fillStyle = '#516159';
   ctx.fillText(fitText(ctx, species.latinName, 480), Math.max(68, 68 + cnWidth + 23), 1004);
 
-  // Sighting title.
+  // Shooting date and time — photography metadata is the caption, not a poetic title.
   ctx.fillStyle = ink;
   ctx.font = '700 32px "Songti SC", "STSong", "SimSun", "Microsoft YaHei", serif';
-  const title = fitText(ctx, `“${record.title}”`, 1040);
-  ctx.fillText(title, 68, 1062);
+  ctx.fillText(`${formatDateDot(record.date)}  ${formatTime(record.date)}`, 68, 1062);
 
-  // Location and date.
+  // Location.
   ctx.fillStyle = accent;
   ctx.beginPath();
   ctx.arc(78, 1114, 7, 0, Math.PI * 2);
@@ -158,12 +157,7 @@ export async function buildShareCard(
   ctx.fillStyle = '#3d5148';
   ctx.font = '500 24px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   const loc = `${record.location.province === record.location.city ? record.location.city : `${record.location.province} · ${record.location.city}`}  /  ${record.location.site}`;
-  ctx.fillText(fitText(ctx, loc, 760), 98, 1122);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = muted;
-  ctx.font = '500 21px "DM Mono", Consolas, monospace';
-  ctx.fillText(formatTime(record.date), W - 68, 1122);
-  ctx.textAlign = 'left';
+  ctx.fillText(fitText(ctx, loc, 1020), 98, 1122);
 
   // EXIF strip.
   roundRect(ctx, 60, 1160, 1080, 152, 22);

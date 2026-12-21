@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, Image as ImageIcon, MapPin, Plus } from 'lucide-react';
 import type { BirdSpecies } from '../data/species';
-import { formatDateDot, formatTime, shortLocation } from '../lib/format';
+import { formatDateDot, formatTime } from '../lib/format';
 import { cx } from '../lib/format';
 import { getPhotoUrls, type HomeSettings, type SightingRecord } from '../lib/types';
 import { Link } from '../lib/router';
@@ -53,7 +53,8 @@ export default function Hero({
   const descriptionLines = description.split(/\r?\n/);
   const subtitle = customTitle ? 'Species · Encounters · Field notes' : DEFAULT_SUBTITLE;
   const hasEndPunctuation = /[。！？.!?]$/.test(titleLines[titleLines.length - 1] || '');
-  const locationText = `${shortLocation(heroRecord.location.province, heroRecord.location.city)}，${heroRecord.location.site}`;
+  // Keep the hero caption to one line where possible: city + site.
+  const placeText = `${heroRecord.location.city} · ${heroRecord.location.site}`;
 
   return (
     <section className="hero home-hero" aria-labelledby="hero-title">
@@ -196,12 +197,14 @@ export default function Hero({
 
               <div className="hero-card-caption">
                 <span className="hero-caption-index">No. {heroRecord.catalogNo}</span>
-                <h2>
+                <p className="hero-caption-when">
+                  {formatDateDot(heroRecord.date)}
+                  <em>{formatTime(heroRecord.date)}</em>
+                </p>
+                <h2 className="hero-caption-place">{placeText}</h2>
+                <p className="hero-caption-species">
                   {species.name}
                   <span>{species.englishName}</span>
-                </h2>
-                <p>
-                  {heroRecord.title || `${species.name}的影像记录`} · {locationText}
                 </p>
               </div>
               <span className="hero-card-arrow" aria-hidden="true">

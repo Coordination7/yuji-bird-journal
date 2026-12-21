@@ -152,6 +152,11 @@ try {
   await page.waitForTimeout(650);
   assert.equal((await page.locator('h1').innerText()).trim(), '普通翠鸟');
   assert.equal(await page.locator('.gallery-photo-card').count(), 2);
+  const galleryHeading = (await text(page, '#species-gallery-title')).trim();
+  assert.ok(galleryHeading.startsWith('普通翠鸟') && !galleryHeading.includes('照片'), 'gallery heading should be the bird name only');
+  const overviewText = await text(page, '.species-gallery');
+  assert.ok(!overviewText.includes('冬日清晨的收获'), 'overview should not show old poetic titles');
+  assert.ok(overviewText.includes('2026.12.16') && overviewText.includes('西溪国家湿地公园') && overviewText.includes('1/2000 s'));
   assert.match(await page.title(), /普通翠鸟/);
   const breadcrumbBox = await page.locator('.breadcrumbs').boundingBox();
   assert.ok(breadcrumbBox && breadcrumbBox.y > 70, 'breadcrumb should clear the fixed header');
@@ -166,14 +171,20 @@ try {
   await page.waitForTimeout(500);
   assert.equal(pathOf(page), '/species/common-kingfisher');
   assert.equal(queryOf(page).get('photo'), 'sighting-017');
-  assert.equal((await page.locator('#detail-title').innerText()).trim(), '冬日清晨的收获');
+  const firstHeading = (await page.locator('#detail-title').innerText()).replace(/\s+/g, ' ');
+  assert.ok(firstHeading.includes('2026.12.16') && firstHeading.includes('08:42') && firstHeading.includes('西溪国家湿地公园'));
+  assert.ok(!firstHeading.includes('冬日清晨的收获'), 'detail heading should be date and location, not a poetic title');
+  assert.ok((await text(page, '#detail-remarks-title')).includes('备注'));
+  const firstRemark = await text(page, '#detail-note');
+  assert.ok(firstRemark.includes('冬日清晨的收获。'), 'poetic text should live in the photo remark');
+  assert.ok(firstRemark.includes('拍摄备注：'));
   assert.match(await page.locator('.detail-counter').innerText(), /01[\s\S]*02/);
   assert.equal(await page.locator('.detail-owner').count(), 0, 'sample photo has no admin controls for visitors');
   assert.ok((await text(page, '.detail-top-actions')).includes('示例照片'));
   await shot(page, 'photo-detail-public.png');
   // Previous / next stay inside this species (2 photos).
   await page.locator('.detail-arrows button').nth(1).click();
-  await page.waitForFunction(() => document.querySelector('#detail-title')?.textContent?.includes('初雪未落'));
+  await page.waitForFunction(() => document.querySelector('#detail-title')?.textContent?.includes('2026.01.18'));
   assert.match(await page.locator('.detail-counter').innerText(), /02[\s\S]*02/);
   await page.keyboard.press('Escape');
   await waitDetailClosed();
@@ -263,7 +274,7 @@ try {
   await page.locator('.hero-settings-footer button[type="submit"]').click();
   await page.locator('.hero-settings-modal').waitFor({ state: 'detached', timeout: 10000 });
   await page.waitForFunction(() => document.querySelector('#hero-title')?.textContent?.includes('把每一次相遇'));
-  await page.waitForFunction(() => document.querySelector('.hero-card-caption h2')?.textContent?.includes('银喉长尾山雀'));
+  await page.waitForFunction(() => document.querySelector('.hero-caption-species')?.textContent?.includes('银喉长尾山雀'));
   let content = await apiContent(page);
   assert.equal(content.settings.home.heroRecordId, 'sighting-014');
   assert.ok(content.settings.home.title.includes('收进图鉴'));
@@ -274,7 +285,8 @@ try {
   // A completely separate visitor sees the same custom hero.
   await go(visitor, '/');
   await visitor.waitForFunction(() => document.querySelector('#hero-title')?.textContent?.includes('把每一次相遇'));
-  assert.ok((await text(visitor, '.hero-card-caption h2')).includes('银喉长尾山雀'));
+  assert.ok((await text(visitor, '.hero-caption-species')).includes('银喉长尾山雀'));
+  assert.ok((await text(visitor, '.hero-caption-place')).includes('黄山风景区北门步道'));
   assert.equal(await visitor.locator('.hero-admin-btn').count(), 0);
   await visitor.waitForFunction(() => {
     const img = document.querySelector('.hero-photo img');
@@ -288,7 +300,8 @@ try {
   await page.locator('button.header-add').click();
   await page.locator('.record-modal').waitFor({ state: 'visible' });
   assert.equal((await text(page, '#record-modal-title')).trim(), '添加照片到图鉴');
-  assert.equal(await page.locator('#record-title').count(), 0, 'story fields are collapsed by default');
+  assert.equal(await page.locator('#record-title').count(), 0, 'photo title input is gone');
+  assert.equal(await page.locator('#record-note').count(), 0, 'remark field is collapsed by default');
   assert.ok(await page.locator('.story-toggle').isVisible());
   await shot(page, 'record-modal-empty.png');
   await page.locator('.record-form button[type="submit"]').click();
@@ -317,9 +330,12 @@ try {
   const firstId = queryOf(page).get('photo');
   assert.ok(firstId?.startsWith('rec-'), 'new record should open its public photo link');
   assert.equal(pathOf(page), '/species/common-kingfisher');
-  assert.equal((await page.locator('#detail-title').innerText()).trim(), '普通翠鸟 · 测试湿地', 'title should be auto-generated when no story is written');
+  const newHeading = (await page.locator('#detail-title').innerText()).replace(/\s+/g, ' ');
+  assert.ok(newHeading.includes('2026.11.02') && newHeading.includes('07:35') && newHeading.includes('测试湿地'), 'detail heading should be shooting date + location');
+  assert.ok(!newHeading.includes('普通翠鸟'), 'the detail heading is not the bird name or a poetic title');
   assert.ok((await text(page, '.detail-top-actions')).includes('图鉴照片'));
-  assert.equal(await page.locator('#detail-note').count(), 0, 'a record can exist with no story text');
+  assert.equal(await page.locator('.detail-note--empty').count(), 1, 'a record can exist with no remark');
+  assert.ok((await text(page, '.detail-note')).includes('没有填写备注'));
   await page.waitForFunction(() => {
     const img = document.querySelector('.detail-photo');
     return img && img.complete && img.naturalWidth > 0 && img.src.includes('/uploads/');
@@ -343,15 +359,18 @@ try {
   assert.ok(await page.locator('.detail-owner-bar .text-btn.is-marked').isDisabled());
   await closeToast();
   await go(visitor, '/');
-  await visitor.waitForFunction(() => document.querySelector('.hero-card-caption h2')?.textContent?.includes('普通翠鸟'));
-  assert.ok((await text(visitor, '.hero-card-caption p')).includes('测试湿地'));
+  await visitor.waitForFunction(() => document.querySelector('.hero-caption-species')?.textContent?.includes('普通翠鸟'));
+  assert.ok((await text(visitor, '.hero-caption-place')).includes('测试湿地'));
   await shot(visitor, 'public-home-uploaded-hero.png');
   await log('uploaded photo can be set as the homepage hero in one click and visitors see it');
 
   // ---- 7. A completely separate visitor sees the new photo -----------------
   await visitor.goto(`${deepLink(`/species/common-kingfisher?photo=${firstId}`)}`, { waitUntil: 'networkidle', timeout: 45000 });
   await visitor.locator('.detail-modal').waitFor({ state: 'visible', timeout: 10000 });
-  await visitor.waitForFunction((title) => document.querySelector('#detail-title')?.textContent?.trim() === title, '普通翠鸟 · 测试湿地');
+  await visitor.waitForFunction(() => {
+    const heading = document.querySelector('#detail-title')?.textContent || '';
+    return heading.includes('2026.11.02') && heading.includes('测试湿地');
+  });
   await visitor.waitForFunction(() => {
     const img = document.querySelector('.detail-photo');
     return img && img.complete && img.naturalWidth > 0;
@@ -485,27 +504,30 @@ try {
   await page.locator('.record-modal').waitFor({ state: 'visible' });
   assert.equal((await text(page, '#record-modal-title')).trim(), '编辑照片信息');
   await page.locator('.record-preview img').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#record-title').count(), 1, 'existing generated title makes optional story fields visible');
-  assert.equal(await page.locator('#record-title').inputValue(), '普通翠鸟 · 测试湿地');
+  assert.equal(await page.locator('#record-title').count(), 0, 'photo title input is removed');
+  assert.equal(await page.locator('#record-note').count(), 0, 'remark field stays collapsed for a photo without a remark');
+  await page.locator('.story-toggle').click();
+  assert.equal(await page.locator('#record-note').count(), 1);
   await shot(page, 'record-modal-edit.png');
-  const editedTitle = '编辑后的翠鸟照片';
-  await page.locator('#record-title').fill(editedTitle);
-  await page.locator('#record-note').fill('只是补充了一句说明：照片还是那张照片，鸟种与地点没有变。');
+  const editedRemark = '只是补充了一句说明：照片还是那张照片，鸟种与地点没有变。';
+  await page.locator('#record-note').fill(editedRemark);
   await page.locator('.record-form button[type="submit"]').click();
   await page.locator('.detail-modal').waitFor({ state: 'visible', timeout: 25000 });
-  await page.waitForFunction((title) => document.querySelector('#detail-title')?.textContent?.trim() === title, editedTitle);
-  assert.ok((await text(page, '.detail-note')).includes('只是补充了一句说明'));
+  await page.waitForFunction((remark) => document.querySelector('#detail-note')?.textContent?.trim() === remark, editedRemark);
+  assert.ok((await page.locator('#detail-title').innerText()).includes('测试湿地'));
+  await waitToast(page, '照片信息已更新');
+  await closeToast();
   content = await apiContent(page);
-  assert.equal(content.sightings.find((r) => r.id === firstId).title, editedTitle);
+  assert.equal(content.sightings.find((r) => r.id === firstId).note, editedRemark);
   assert.equal(content.sightings.find((r) => r.id === firstId).catalogNo, '018', 'editing keeps the catalogue number');
-  await log('editing updates the title/note and keeps the catalogue number');
+  await log('editing updates the remark and keeps the catalogue number');
 
   await visitor.goto(deepLink(`/species/common-kingfisher?photo=${firstId}`), { waitUntil: 'networkidle', timeout: 45000 });
   await visitor.locator('.detail-modal').waitFor({ state: 'visible', timeout: 10000 });
-  await visitor.waitForFunction((title) => document.querySelector('#detail-title')?.textContent?.trim() === title, editedTitle, { timeout: 10000 });
+  await visitor.waitForFunction((remark) => document.querySelector('#detail-note')?.textContent?.trim() === remark, editedRemark, { timeout: 10000 });
   await visitor.keyboard.press('Escape');
   await waitDetailClosed(visitor);
-  await log('the independent visitor sees the edited title after a fresh load');
+  await log('the independent visitor sees the edited remark after a fresh load');
 
   // ---- 11. Delete the first photo; hero falls back gracefully ----------------
   await page.locator('.detail-owner-bar .text-btn--danger').click();
@@ -539,7 +561,7 @@ try {
   assert.equal(content.settings.home.heroRecordId, firstId, 'homepage hero setting is restored from backup');
   const restoredImageRes = await visitorContext.request.get(`${BASE}${restoredFirst.image.large}`);
   assert.equal(restoredImageRes.status(), 200);
-  await page.waitForFunction(() => document.querySelector('.hero-card-caption h2')?.textContent?.includes('普通翠鸟'));
+  await page.waitForFunction(() => document.querySelector('.hero-caption-species')?.textContent?.includes('普通翠鸟'));
   await page.waitForFunction(() => {
     const img = document.querySelector('.hero-photo img');
     return img && img.complete && img.naturalWidth > 0;
