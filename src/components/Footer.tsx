@@ -36,11 +36,8 @@ export default function Footer({
       <div className="container">
         <div className="footer-cta">
           <div>
-            <span className="footer-kicker">Keep looking up</span>
             <h2>
-              下一次相遇，
-              <br />
-              会在哪一根枝头？
+              图鉴与足迹<span className="title-dot">.</span>
             </h2>
           </div>
           <div className="footer-cta-actions">
@@ -52,11 +49,11 @@ export default function Footer({
             ) : (
               <Link to="/atlas" className="btn btn-accent btn-lg">
                 <BookOpen size={18} aria-hidden="true" />
-                翻阅飞羽图鉴
+                浏览图鉴
               </Link>
             )}
             <Link to="/map" className="footer-text-link">
-              查看观测足迹
+              查看足迹
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -65,28 +62,20 @@ export default function Footer({
         <div className="footer-grid">
           <div className="footer-brand-col">
             <Brand light />
-            <p>
-              一本关于飞羽的私人观鸟图鉴。
-              <br />
-              收藏照片、鸟种与每一次相遇。
-            </p>
-            <span className="footer-since">FIELD ATLAS · SINCE 2025</span>
+            <p>一本私人观鸟图鉴。</p>
           </div>
 
           <nav className="footer-nav" aria-label="页脚导航">
             <span className="footer-col-title">翻一翻</span>
             <Link to="/">首页</Link>
             <Link to="/atlas">飞羽图鉴</Link>
-            <Link to="/map">观测地图</Link>
-            <Link to="/about">关于</Link>
+            <Link to="/map">观测足迹</Link>
+            <Link to="/about">关于羽迹</Link>
           </nav>
 
           {isAdmin ? (
             <div className="footer-backup">
               <span className="footer-col-title">站主管理 · 数据与备份</span>
-              <p>
-                上传、编辑与删除仅对管理员开放。可以在这里备份或恢复网站上的全部照片与图鉴资料。
-              </p>
               <div className="footer-backup-actions">
                 <button
                   type="button"
@@ -138,14 +127,7 @@ export default function Footer({
             </div>
           ) : (
             <div className="footer-backup footer-readonly">
-              <span className="footer-col-title">
-                {STATIC_SITE ? '公开浏览 · 只读展示' : '公开浏览 · 站主专属管理'}
-              </span>
-              <p>
-                {STATIC_SITE
-                  ? '这里展示站主发布的观鸟照片、鸟种与观测记录。浏览、收藏和分享无需登录；照片由站主在本地整理后同步更新。'
-                  : '这里展示站主上传的观鸟照片、鸟种与拍摄参数。浏览、收藏和分享无需登录；上传、编辑与删除仅限站主。'}
-              </p>
+              <span className="footer-col-title">{STATIC_SITE ? '只读展示' : '站主管理'}</span>
               {STATIC_SITE ? (
                 <div className="footer-backup-actions">
                   <span className="footer-readonly-badge">只读展示 · 本地同步更新</span>
@@ -159,9 +141,9 @@ export default function Footer({
                 </div>
               ) : (
                 <p className="footer-offline-note">
-                  当前为纯静态展示模式。连接网站服务器后，站主即可登录并发布照片。
+                  当前为静态浏览模式。
                   <button type="button" className="footer-admin-link" onClick={onOpenAdmin}>
-                    了解管理员入口
+                    管理员入口
                   </button>
                 </p>
               )}
@@ -175,7 +157,7 @@ export default function Footer({
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 羽迹 YUJI FIELD NOTES</span>
+          <span>© 2026 羽迹</span>
           <span>
             示例照片来自{' '}
             <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noreferrer">
@@ -183,7 +165,6 @@ export default function Footer({
             </a>
             ，遵循 Pixabay Content License；示例照片与拍摄参数仅作展示。
           </span>
-          <span>循着羽迹，与飞鸟相遇。</span>
         </div>
       </div>
     </footer>

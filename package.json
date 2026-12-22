@@ -24,7 +24,9 @@
     "check:studio": "node scripts/studio-test.mjs",
     "check:studio-delete": "node scripts/studio-delete-test.mjs",
     "check:studio-online": "node scripts/studio-online-test.mjs",
-    "check:map": "node scripts/map-fallback-test.mjs"
+    "check:map": "node scripts/map-fallback-test.mjs",
+    "check:gear": "node scripts/gear-editor-test.mjs",
+    "check:share": "node scripts/share-preview-test.mjs"
   },
   "engines": {
     "node": ">=20"

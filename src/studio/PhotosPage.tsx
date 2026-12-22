@@ -56,7 +56,8 @@ function matchesQuery(view: StudioView, record: SightingRecord, query: string): 
     species?.name ?? '',
     species?.englishName ?? '',
     species?.latinName ?? '',
-    species?.group ?? '',
+    species?.order ?? '',
+    species?.family ?? '',
   ]
     .join(' ')
     .toLowerCase();
@@ -287,11 +288,9 @@ export default function PhotosPage({
     <div className="studio-page studio-page--photos">
       <header className="studio-page-intro">
         <div className="studio-page-intro-text">
-          <span className="st-eyebrow">COLLECTION · 照片管理</span>
+          <span className="st-eyebrow">照片管理</span>
           <h2>照片与观测记录</h2>
-          <p>
-            内置示例与上传照片统一管理：筛选、编辑、删除与调整全局顺序。删除内置示例会把它从公开图集、首页与计数中移除（原图随程序保留，可在「已删除的示例」恢复）；删除上传照片会彻底移除记录与图片文件，无法恢复。编辑内置示例会写入词条覆盖，不会改动原图。
-          </p>
+          <p>筛选、编辑、删除与排序。内置示例可恢复，上传照片删除后不可恢复。</p>
         </div>
         <div className="studio-page-intro-actions">
           <button
@@ -390,14 +389,14 @@ export default function PhotosPage({
       <section className="st-card photo-list-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">PHOTOS · 列表</span>
+            <span className="st-card-kicker">照片列表</span>
             <h3>
               照片列表
               <span className="st-count-pill">{filtered.length}</span>
             </h3>
           </div>
           <p className="st-card-note">
-            行内 ↑↓ 调整照片全局顺序（写回 site.photoOrder）；照片顺序会影响物种页、上一张/下一张与默认封面。
+            行内 ↑↓ 调整全局顺序；影响物种页、上一张/下一张与默认封面。
           </p>
         </header>
 
@@ -405,7 +404,7 @@ export default function PhotosPage({
           <EmptyState
             icon={ImageIcon}
             title="图鉴里还没有照片"
-            text="添加第一张照片后，它会出现在照片列表、物种页与首页轮播候选中。"
+            text="添加照片后，会出现在照片列表、物种页与首页轮播候选中。"
             action={
               <button type="button" className="st-btn st-btn--accent" onClick={openAdd}>
                 <Plus size={15} aria-hidden="true" />
@@ -433,14 +432,14 @@ export default function PhotosPage({
         <section className="st-card photo-list-card photo-hidden-card">
           <header className="st-card-head">
             <div>
-              <span className="st-card-kicker">DELETED SAMPLES</span>
+            <span className="st-card-kicker">已删除的示例</span>
               <h3>
                 已删除的示例
                 <span className="st-count-pill">{filteredDeleted.length}</span>
               </h3>
             </div>
             <p className="st-card-note">
-              删除的示例原图仍随程序保留，可在此恢复；恢复后不会自动回到首页轮播。所属词条已删除的照片，需要先恢复词条后才会重新显示。
+          已删除的示例可在这里恢复；恢复后不会自动回到首页轮播。所属词条已删除时，需要先恢复词条才会重新显示。
             </p>
           </header>
           {filteredDeleted.length === 0 ? (
@@ -455,7 +454,7 @@ export default function PhotosPage({
 
       <p className="st-footnote">
         <Star size={13} aria-hidden="true" />
-        提示：内置示例与词条删除后会从公开图集、首页与计数中移除，原图仍随程序保留，可在「显示已删除的示例」和「物种词条 → 显示已删除词条」中恢复；远端上传照片删除后不可恢复。想在首页展示某张照片，请到「图片与顺序 → 首页轮播」把它加入轮播或设为主图。
+          提示：内置示例与词条删除后可在「显示已删除的示例」和「物种词条 → 显示已删除词条」中恢复；上传照片删除后不可恢复。想在首页展示某张照片，可在「图片与顺序 → 首页轮播」设置。
       </p>
     </div>
   );

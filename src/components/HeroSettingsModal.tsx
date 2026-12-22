@@ -14,8 +14,8 @@ interface HeroSettingsModalProps {
   onSave: (settings: HomeSettings) => Promise<void>;
 }
 
-const DEFAULT_TITLE = '循着羽迹，\n与飞鸟相遇。';
-const DEFAULT_SUBTITLE = '把清晨、风和快门声，夹进这本观鸟图鉴。\n这里收藏我遇见的鸟、停驻的地方，以及每一张照片背后的参数。';
+const DEFAULT_TITLE = '记录我见过的鸟';
+const DEFAULT_SUBTITLE = '鸟种、时间、地点与影像，都收在这本图鉴里。';
 
 export default function HeroSettingsModal({
   records,
@@ -56,9 +56,9 @@ export default function HeroSettingsModal({
     <ModalShell onClose={onClose} labelledBy="hero-settings-title" className="hero-settings-modal">
       <header className="hero-settings-header">
         <div>
-          <span className="record-header-kicker">Home hero · 首页展示</span>
+          <span className="record-header-kicker">首页展示</span>
           <h2 id="hero-settings-title">自定义首页展示大图</h2>
-          <p>选择一张已收录的照片作为首页主视觉，也可以顺便改首页的标题与开场文字。</p>
+          <p>选择一张已收录的照片作为首页主视觉，也可以修改首页的标题与说明。</p>
         </div>
         <button type="button" className="record-close" onClick={onClose} aria-label="关闭首页展示设置" data-autofocus>
           <X size={20} />

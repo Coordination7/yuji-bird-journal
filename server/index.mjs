@@ -15,6 +15,7 @@ import { SiteSyncer } from './sync.mjs';
 import { registerStudioRoutes } from './studio.mjs';
 import { createGeoService } from './geo.mjs';
 import { createSpeciesOnlineService } from './species-online.mjs';
+import { createEquipmentService } from './equipment.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 loadDotenv({ path: join(ROOT, '.env'), quiet: true });
@@ -215,15 +216,18 @@ async function main() {
     process.env.STUDIO_ENABLED === '1' ||
     (process.env.STUDIO_ENABLED !== '0' && ['127.0.0.1', 'localhost', '::1'].includes(HOST));
   if (studioEnabled) {
+    const equipment = createEquipmentService({ dataDir: DATA_DIR, store });
     registerStudioRoutes(app, {
       store,
       syncer,
+      equipment,
       uploadFields,
       getUploadedFiles,
       parseJsonField,
       normalizeDraft,
       enabled: true,
     });
+    equipment.warm();
   }
 
   app.use('/api', (req, res) => {

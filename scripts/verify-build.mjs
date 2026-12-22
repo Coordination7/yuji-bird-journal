@@ -36,6 +36,7 @@ for (const required of [
   'src/lib/siteConfig.ts', 'src/studio/StudioApp.tsx', 'server/studio.mjs', 'server/sync.mjs',
   'src/lib/geo.ts', 'src/data/china-cities.json', 'server/geo.mjs', 'server/species-online.mjs',
   'server/data/china-cities.json', 'scripts/prepare-geo.mjs',
+  'server/equipment.mjs', 'server/data/nikon-gear.json', 'scripts/prepare-gear.mjs',
   'desktop/main.cjs', 'desktop/build.mjs', 'desktop/icon.ico',
   '.github/workflows/deploy-pages.yml',
 ]) {

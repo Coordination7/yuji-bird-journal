@@ -20,10 +20,7 @@ import Marquee from '../components/Marquee';
 
 interface HomeStats {
   species: number;
-  catalogTotal: number;
-  sightings: number;
   cities: number;
-  groups: number;
 }
 
 interface HomePageProps {
@@ -55,7 +52,7 @@ const QUICK_LINK_ICONS: Record<string, typeof BookOpen> = {
   '/about': Feather,
 };
 
-/** Section headings: `\n` splits lines, the last line gets the brand red dot. */
+/** Section headings: `\n` splits lines; the last line gets the brand red dot. */
 function TitleLines({ text }: { text: string }) {
   const lines = text
     .split(/\r?\n/)
@@ -88,10 +85,7 @@ function RecentBlock({
   return (
     <div className="recent-block">
       <div className="recent-head">
-        <div>
-          <span className="collection-kicker">Recently collected</span>
-          <h3>{block.title}</h3>
-        </div>
+        <h3>{block.title}</h3>
         <Link to="/atlas" className="text-link">
           全部图鉴
           <ArrowRight size={14} aria-hidden="true" />
@@ -122,7 +116,6 @@ function RecentBlock({
               <span className="recent-copy">
                 <strong>{bird.name}</strong>
                 <em>{bird.englishName}</em>
-                <small>{bird.sightings.length} 张照片</small>
               </span>
             </Link>
           );
@@ -143,50 +136,34 @@ function OverviewBlock({
   recentBlock: HomeRecentBlock | null;
   recentSpecies: SpeciesWithSightings[];
 }) {
-  const total = Math.max(stats.catalogTotal, 0);
-  const collected = Math.max(stats.species, 0);
-  const percent = total > 0 ? Math.min(100, Math.round((collected / total) * 100)) : 0;
-  const description = block.description.replace(/\s*\r?\n\s*/g, ' ');
+  const species = Math.max(stats.species, 0);
+  const cities = Math.max(stats.cities, 0);
+  const eyebrow = block.eyebrow.trim();
+  const description = block.description.replace(/\s*\r?\n\s*/g, ' ').trim();
   return (
     <>
       <div className="section-heading overview-heading">
         <div>
-          <span className="eyebrow">
-            <i>01</i>
-            {block.eyebrow}
-          </span>
+          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
           <h2 id="overview-title" className="section-title">
             <TitleLines text={block.title} />
           </h2>
         </div>
-        <p className="section-desc">{description}</p>
+        {description && <p className="section-desc">{description}</p>}
       </div>
 
       <div className={cx('overview-grid', !recentBlock && 'overview-grid--single')}>
         <article className="collection-card">
-          <span className="collection-kicker">Atlas progress</span>
           <div className="collection-count">
-            <strong>{String(collected).padStart(2, '0')}</strong>
-            <span>/ {String(total).padStart(2, '0')} 种已收录</span>
+            <strong>{species}</strong>
+            <span>已记录物种</span>
           </div>
-          <div
-            className="collection-bar"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={collected}
-            aria-label="鸟种收集进度"
-          >
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <p>
-            已完成 {percent}% 的收集进度
-            {total > collected
-              ? `，还有 ${total - collected} 种在清单里等着与你相遇。`
-              : '，清单上的鸟种已经全部收录。'}
-          </p>
+          <Link to="/map" className="collection-cities">
+            走过 {cities} 座城市
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
           <Link to="/atlas" className="btn btn-dark btn-sm collection-link">
-            翻开完整图鉴
+            翻阅完整图鉴
             <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </article>
@@ -209,7 +186,7 @@ function QuickLinksBlock({ block }: { block: HomeQuickLinksBlock }) {
             </span>
             <span className="quick-link-copy">
               <strong>{item.title}</strong>
-              <p>{item.text}</p>
+              {item.text.trim() !== '' && <p>{item.text}</p>}
             </span>
             <ArrowUpRight className="quick-link-arrow" size={18} aria-hidden="true" />
           </Link>

@@ -5,10 +5,10 @@ import { Brand } from './Brand';
 import { cx } from '../lib/format';
 
 const NAV = [
-  { to: '/', label: '首页', note: 'Home' },
-  { to: '/atlas', label: '图鉴', note: 'Atlas' },
-  { to: '/map', label: '足迹', note: 'Map' },
-  { to: '/about', label: '关于', note: 'About' },
+  { to: '/', label: '首页' },
+  { to: '/atlas', label: '图鉴' },
+  { to: '/map', label: '足迹' },
+  { to: '/about', label: '关于' },
 ];
 
 interface HeaderProps {
@@ -61,7 +61,6 @@ export default function Header({ progress, isAdmin, onAdd }: HeaderProps) {
               aria-current={isActive(item.to) ? 'page' : undefined}
             >
               <span>{item.label}</span>
-              <small>{item.note}</small>
             </Link>
           ))}
         </nav>
@@ -82,7 +81,7 @@ export default function Header({ progress, isAdmin, onAdd }: HeaderProps) {
           ) : (
             <Link className="btn btn-dark btn-sm header-add" to="/atlas" onClick={() => setMenuOpen(false)}>
               <BookOpen size={15} aria-hidden="true" />
-              翻开图鉴
+              浏览图鉴
             </Link>
           )}
           <button
@@ -104,7 +103,6 @@ export default function Header({ progress, isAdmin, onAdd }: HeaderProps) {
             <Link key={item.to} to={item.to} onClick={() => setMenuOpen(false)}>
               <span className="mobile-nav-index">0{index + 1}</span>
               <span className="mobile-nav-label">{item.label}</span>
-              <small>{item.note}</small>
             </Link>
           ))}
           {isAdmin ? (
@@ -122,7 +120,7 @@ export default function Header({ progress, isAdmin, onAdd }: HeaderProps) {
           ) : (
             <Link className="btn btn-accent mobile-nav-add" to="/atlas" onClick={() => setMenuOpen(false)}>
               <BookOpen size={18} aria-hidden="true" />
-              翻开飞羽图鉴
+              浏览图鉴
             </Link>
           )}
         </nav>

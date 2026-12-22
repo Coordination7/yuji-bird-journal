@@ -158,11 +158,9 @@ export default function SyncPage({
     <div className="studio-page studio-page--sync">
       <header className="studio-page-intro">
         <div className="studio-page-intro-text">
-          <span className="st-eyebrow">PUBLISH · 同步发布</span>
-          <h2>把本机内容发布到 GitHub Pages</h2>
-          <p>
-            先连接 GitHub，再一键同步：本地会先保存未提交的更改，然后只推送内容数据与上传图片，由 GitHub Actions 自动重建公开网页。
-          </p>
+          <span className="st-eyebrow">同步发布</span>
+          <h2>同步到 GitHub Pages</h2>
+          <p>连接 GitHub 后可一键同步：先保存本地更改，再发布内容与上传图片，由 GitHub Actions 重建网页。</p>
         </div>
         <div className="studio-page-intro-actions">
           <button
@@ -192,7 +190,7 @@ export default function SyncPage({
         <section className="st-card sync-card sync-card--github" aria-label="GitHub 连接">
           <header className="st-card-head">
             <div>
-              <span className="st-card-kicker">GITHUB CONNECTION</span>
+              <span className="st-card-kicker">GitHub 连接</span>
               <h3>
                 GitHub 连接
                 <Badge tone={github.connected ? 'pine' : 'muted'} dot>
@@ -301,7 +299,7 @@ export default function SyncPage({
               </span>
               <strong>尚未连接 GitHub</strong>
               <p>
-                通过 GitHub Device Flow 授权：点击下方按钮获取一次性设备码，在 GitHub 页面输入并确认即可，无需手动填写密钥。
+            通过 GitHub 设备授权：点击下方按钮获取一次性设备码，在 GitHub 页面输入并确认即可，无需手动填写密钥。
               </p>
               {!device ? (
                 <button
@@ -322,7 +320,7 @@ export default function SyncPage({
             <div className={`device-panel device-panel--${deviceExpired ? 'expired' : device.status}`}>
               <div className="device-panel-head">
                 <div>
-                  <span className="st-mini-label">GITHUB DEVICE FLOW</span>
+                  <span className="st-mini-label">GitHub 设备授权</span>
                   <strong>
                     {device.status === 'connected'
                       ? 'GitHub 已连接'
@@ -550,7 +548,7 @@ export default function SyncPage({
         <section className="st-card sync-card sync-card--status" aria-label="同步状态">
           <header className="st-card-head">
             <div>
-              <span className="st-card-kicker">PUBLISH TO GITHUB PAGES</span>
+              <span className="st-card-kicker">发布到 GitHub Pages</span>
               <h3>
                 同步发布
                 <Badge tone={syncPhaseTone(sync.phase)} dot={busy}>
@@ -702,7 +700,7 @@ export default function SyncPage({
       <section className="st-card sync-explain" aria-label="同步说明">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">HOW SYNC WORKS</span>
+            <span className="st-card-kicker">同步说明</span>
             <h3>同步做了什么</h3>
           </div>
           <p className="st-card-note">本地保存与同步发布是两步：先写入本机内容，再把内容发布到 GitHub Pages。</p>

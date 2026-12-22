@@ -65,9 +65,16 @@ try {
   ok((await page.locator('.studio-nav').innerText()).includes('物种词条'), 'studio navigation renders');
   ok((await page.locator('.studio-nav').innerText()).includes('图片与顺序'), 'order navigation renders');
   ok((await page.locator('body').innerText()).includes('概览'), 'studio overview renders');
+  const overviewIntro = (await page.locator('.studio-page--overview .studio-page-intro').innerText()).replace(/\s+/g, ' ');
+  ok(overviewIntro.includes('工作台概览') && !overviewIntro.includes('把每一次相遇') && !overviewIntro.includes('OVERVIEW'), `overview intro is plain: ${overviewIntro}`);
+  ok(!(await page.locator('.studio-topbar').innerText()).includes('STUDIO ·'), 'Studio topbar kicker is localized (no STUDIO · eyebrow)');
 
   // ---- 1. Species entry override → save → public page → restore default ------
   await nav('物种词条');
+  const speciesIntro = (await page.locator('.studio-page-intro').innerText()).replace(/\s+/g, ' ');
+  ok(speciesIntro.includes('编辑物种') && !speciesIntro.includes('物种档案与简介') && !speciesIntro.includes('SPECIES ·'), `species intro is plain: ${speciesIntro}`);
+  const speciesBody = await page.locator('.studio-page--species').innerText();
+  ok(!speciesBody.includes('一次相遇的印象') && !speciesBody.includes('写下识别特征') && !speciesBody.includes('CATALOGUE'), 'species editor hints and kickers are plain');
   await page.locator('.species-list-item').first().click();
   await page.waitForTimeout(450);
   const newDescription = '【Studio E2E】这是用于验证桌面端词条编辑与公开页生效的临时简介。';
@@ -108,6 +115,8 @@ try {
 
   // ---- 3. Hero slideshow order → save → public carousel ----------------------
   await nav('图片与顺序');
+  const orderIntro = (await page.locator('.studio-page-intro').innerText()).replace(/\s+/g, ' ');
+  ok(orderIntro.includes('调整顺序与封面') && !orderIntro.includes('安排图片出现的先后') && !orderIntro.includes('MEDIA & ORDER'), `order intro is plain: ${orderIntro}`);
   const addSlides = page.getByRole('button', { name: '加入轮播', exact: true });
   await addSlides.first().click();
   await page.waitForTimeout(250);
@@ -128,6 +137,8 @@ try {
 
   // ---- 4. Sample photo remark edit (built-in sample override) ---------------
   await nav('照片');
+  const photosIntro = (await page.locator('.studio-page-intro').innerText()).replace(/\s+/g, ' ');
+  ok(photosIntro.includes('照片与观测记录') && !photosIntro.includes('内置示例与上传照片统一管理') && !photosIntro.includes('COLLECTION ·'), `photos intro is plain: ${photosIntro}`);
   await page.getByRole('button', { name: '编辑' }).first().click();
   await page.locator('.record-modal').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForTimeout(650);
@@ -151,6 +162,8 @@ try {
 
   // ---- 5. Sync page: GitHub connection card and token fallback --------------
   await nav('同步发布');
+  const syncIntro = (await page.locator('.studio-page-intro').innerText()).replace(/\s+/g, ' ');
+  ok(syncIntro.includes('同步到 GitHub Pages') && !syncIntro.includes('把本机内容发布到') && !syncIntro.includes('PUBLISH ·'), `sync intro is plain: ${syncIntro}`);
   const syncText = await page.locator('body').innerText();
   ok(syncText.includes('GitHub 连接'), 'sync page renders GitHub card');
   ok(syncText.includes('手动填写 GitHub Token'), 'sync page offers manual token fallback');

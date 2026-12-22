@@ -46,7 +46,7 @@ export function Brand({ light = false, onClick }: { light?: boolean; onClick?: (
       <LogoMark size={40} />
       <span className="brand-text">
         <span className="brand-cn">羽迹</span>
-        <span className="brand-en">FIELD ATLAS</span>
+        <span className="brand-sub">观鸟图鉴</span>
       </span>
     </Link>
   );

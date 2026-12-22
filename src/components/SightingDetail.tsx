@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -27,9 +27,10 @@ import {
   formatTime,
 } from '../lib/format';
 import { resolveCityCenter } from '../lib/geo';
-import { downloadShareCard } from '../lib/shareCard';
+import { buildShareCard, shareCardFilename } from '../lib/shareCard';
 import type { PhotoUrls, SightingRecord, ToastKind } from '../lib/types';
 import ModalShell from './ModalShell';
+import SharePreviewModal, { type SharePreviewState } from './SharePreviewModal';
 
 interface SightingDetailProps {
   record: SightingRecord;
@@ -77,7 +78,11 @@ export default function SightingDetail({
   const [showAllExif, setShowAllExif] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [cardBusy, setCardBusy] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewState, setPreviewState] = useState<SharePreviewState>({ status: 'loading' });
+  const previewRequestRef = useRef(0);
+  const previewUrlRef = useRef<string | null>(null);
+  const cardBusy = previewOpen && previewState.status === 'loading';
   const exif = record.exif;
   const locationTitle =
     record.location.province === record.location.city
@@ -97,6 +102,8 @@ export default function SightingDetail({
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
+      // The share preview owns arrow keys while it is open.
+      if (previewOpen) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
@@ -105,20 +112,68 @@ export default function SightingDetail({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onPrev, onNext]);
+  }, [onPrev, onNext, previewOpen]);
 
-  const handleCard = async () => {
-    if (cardBusy) return;
-    setCardBusy(true);
-    try {
-      await downloadShareCard(record, species, urls.full);
-      notify('分享卡片已生成，正在下载 PNG 图片', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : '分享卡片生成失败', 'error');
-    } finally {
-      setCardBusy(false);
+  const revokePreviewUrl = useCallback(() => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
+  }, []);
+
+  // Revoke any live preview URL and invalidate in-flight generations on unmount.
+  useEffect(
+    () => () => {
+      previewRequestRef.current += 1;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const generateSharePreview = useCallback(async () => {
+    const requestId = ++previewRequestRef.current;
+    revokePreviewUrl();
+    setPreviewState({ status: 'loading' });
+    try {
+      const blob = await buildShareCard(record, species, urls.full);
+      if (previewRequestRef.current !== requestId) return;
+      const url = URL.createObjectURL(blob);
+      previewUrlRef.current = url;
+      setPreviewState({
+        status: 'ready',
+        blob,
+        url,
+        filename: shareCardFilename(record, species),
+      });
+    } catch (err) {
+      if (previewRequestRef.current !== requestId) return;
+      setPreviewState({
+        status: 'error',
+        message:
+          err instanceof Error && err.message ? err.message : '分享卡片生成失败，请重试',
+      });
+    }
+  }, [record, species, urls.full, revokePreviewUrl]);
+
+  const openSharePreview = () => {
+    if (previewOpen) return;
+    setPreviewOpen(true);
+    void generateSharePreview();
   };
+
+  const closeSharePreview = useCallback(() => {
+    previewRequestRef.current += 1;
+    revokePreviewUrl();
+    setPreviewOpen(false);
+    setPreviewState({ status: 'loading' });
+  }, [revokePreviewUrl]);
+
+  const retrySharePreview = useCallback(() => {
+    void generateSharePreview();
+  }, [generateSharePreview]);
 
   const handleDelete = async () => {
     if (!onDelete) return;
@@ -159,8 +214,6 @@ export default function SightingDetail({
           <img src={urls.full} alt="" aria-hidden="true" className="detail-stage-bg" />
           <div className="detail-stage-scrim" aria-hidden="true" />
           <div className="detail-stage-top">
-            <span>Yuji Field Notes</span>
-            <i aria-hidden="true" />
             <span>No. {record.catalogNo}</span>
           </div>
           <div className="detail-photo-wrap">
@@ -183,7 +236,7 @@ export default function SightingDetail({
                 onClick={onPrev}
                 disabled={total <= 1}
                 aria-label="上一张照片"
-                title="上一篇（←）"
+                    title="上一张（←）"
               >
                 <ChevronLeft size={21} />
               </button>
@@ -192,7 +245,7 @@ export default function SightingDetail({
                 onClick={onNext}
                 disabled={total <= 1}
                 aria-label="下一张照片"
-                title="下一篇（→）"
+                    title="下一张（→）"
               >
                 <ChevronRight size={21} />
               </button>
@@ -202,7 +255,6 @@ export default function SightingDetail({
 
         <div className="detail-content">
           <div className="detail-topbar">
-            <span className="detail-kicker">Photo record · 图鉴影像</span>
             <div className="detail-top-actions">
               <span className={cx('pill', record.isSample ? 'pill--sample' : 'pill--own')}>
                 {record.isSample ? '示例照片' : '图鉴照片'}
@@ -245,7 +297,6 @@ export default function SightingDetail({
           </div>
 
           <div className="detail-badges">
-            <span className="pill pill--group">{species.group}</span>
             {[species.order, species.family].some((v) => v && v !== '—') && (
               <span className="pill">
                 {[species.order, species.family].filter((v) => v && v !== '—').join(' · ')}
@@ -258,27 +309,22 @@ export default function SightingDetail({
 
           <section className="detail-remarks" aria-labelledby="detail-remarks-title">
             <div className="detail-remarks-head">
-              <span>REMARKS</span>
               <h3 id="detail-remarks-title">备注</h3>
             </div>
             {record.note?.trim() ? (
               <p className="detail-note" id="detail-note">
                 {record.note}
               </p>
-            ) : (
-              <p className="detail-note detail-note--empty" id="detail-note">
-                这张照片没有填写备注。
-              </p>
-            )}
+              ) : (
+                <p className="detail-note detail-note--empty" id="detail-note">
+                暂无备注。
+                </p>
+              )}
           </section>
 
           <section className="detail-exif" aria-label="EXIF 拍摄参数">
             <div className="detail-exif-head">
-              <div>
-                <span className="detail-exif-kicker">EXIF DATA</span>
-                <h3>拍摄参数</h3>
-              </div>
-              <span className="detail-exif-stamp">相机写入</span>
+              <h3>拍摄参数</h3>
             </div>
 
             <div className="detail-exif-hero">
@@ -359,7 +405,6 @@ export default function SightingDetail({
 
           <section className="detail-location" aria-labelledby="detail-location-title">
             <div className="detail-section-head">
-              <span>LOCATION</span>
               <h3 id="detail-location-title">拍摄地点</h3>
             </div>
             <div className="detail-location-card">
@@ -377,9 +422,9 @@ export default function SightingDetail({
                   {!hasCoords && approxCenter && (
                     <>
                       <i aria-hidden="true" />
-                      <span>
-                        地图按{approxCenter.precision === 'province' ? '省份' : '城市'}中心近似显示
-                      </span>
+                    <span>
+                      地图按{approxCenter.precision === 'province' ? '省份' : '城市'}中心近似显示
+                    </span>
                     </>
                   )}
                   {record.location.altitude != null && !Number.isNaN(record.location.altitude) && (
@@ -404,7 +449,7 @@ export default function SightingDetail({
             {record.location.sensitive && (
               <p className="detail-sensitive-note">
                 <ShieldCheck size={15} aria-hidden="true" />
-                为保护敏感鸟种，公开坐标已做模糊处理，仅保留大致区域。
+                敏感鸟种，公开坐标已模糊处理。
               </p>
             )}
           </section>
@@ -418,7 +463,13 @@ export default function SightingDetail({
           )}
 
           <div className="detail-actions">
-            <button type="button" className="btn btn-dark" onClick={handleCard} disabled={cardBusy}>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={openSharePreview}
+              disabled={cardBusy}
+              aria-haspopup="dialog"
+            >
               <ImageDown size={17} aria-hidden="true" />
               {cardBusy ? '正在生成卡片…' : '生成分享卡片'}
             </button>
@@ -435,7 +486,7 @@ export default function SightingDetail({
           {canEdit && !record.isSample && (
             <div className="detail-owner">
               <div className="detail-owner-bar">
-                <span>这张照片已收进图鉴，可随时修改或删除。</span>
+                <span>管理照片</span>
                 <div>
                   {onSetHomeHero && (
                     <button
@@ -464,7 +515,7 @@ export default function SightingDetail({
               </div>
               {confirmDelete && (
                 <div className="detail-delete-confirm" role="alert">
-                  <p>确定删除这张照片吗？照片与参数会一并移除，且无法撤销。</p>
+                  <p>确定删除这张照片？删除后无法恢复。</p>
                   <div>
                     <button
                       type="button"
@@ -472,7 +523,7 @@ export default function SightingDetail({
                       onClick={() => setConfirmDelete(false)}
                       disabled={deleting}
                     >
-                      再想想
+                      取消
                     </button>
                     <button
                       type="button"
@@ -488,13 +539,18 @@ export default function SightingDetail({
             </div>
           )}
 
-          <p className="detail-footnote">
-            {record.isSample
-              ? '这是一条示例照片记录，用于展示照片、鸟种、地点与 EXIF 参数的呈现方式。'
-              : '这张照片保存在网站服务器上，所有访客都能看到；只有站主可以修改或删除。'}
-          </p>
         </div>
       </div>
+
+      {previewOpen && (
+        <SharePreviewModal
+          record={record}
+          species={species}
+          state={previewState}
+          onClose={closeSharePreview}
+          onRetry={retrySharePreview}
+        />
+      )}
     </ModalShell>
   );
 }

@@ -49,15 +49,15 @@ export interface LayoutPageProps {
 
 const BLOCK_HINTS: Record<PageId, Record<string, string>> = {
   home: {
-    hero: '首页第一屏：大图、主标题、EXIF 卡片与轮播控件。关闭后首页不再展示主视觉。',
-    marquee: '图鉴已收录鸟种的名字横向跑马灯。',
-    overview: '图鉴概览：眉题、标题、描述与统计进度卡。',
-    recent: '最近收录：按下方顺序或最新日期展示鸟种卡片，可设置数量。',
-    quickLinks: '三个快捷入口卡片：飞羽图鉴、观测足迹、关于这本图鉴。',
+    hero: '首页第一屏：标题、说明、主视觉大图与轮播控件。关闭后首页不再展示主视觉。',
+    marquee: '已记录鸟种的名字横向滚动（默认关闭）。',
+    overview: '记录概览：眉题、标题、导语与记录摘要。',
+    recent: '最近记录：按下方顺序或最新日期展示鸟种照片，可设置数量。',
+    quickLinks: '三个快捷入口：飞羽图鉴、观测足迹、关于羽迹。',
   },
   atlas: {
-    header: '图鉴页顶部：眉题、大标题、收集进度摘要与导语。',
-    controls: '状态筛选、类群筛选与搜索框。',
+    header: '图鉴页顶部：大标题、记录摘要与说明。',
+    controls: '状态筛选、目筛选与搜索框。',
     grid: '结果计数、鸟种卡片网格与空状态。',
   },
   species: {
@@ -65,7 +65,7 @@ const BLOCK_HINTS: Record<PageId, Record<string, string>> = {
     gallery: '照片总览：该物种的全部照片、上一张 / 下一张与详情灯箱。',
   },
   about: {
-    story: '图鉴故事：眉题、大标题、开篇引语与正文段落。',
+    story: '图鉴简介：眉题、大标题、导语与正文段落。',
     principles: '野外原则：三条带编号与图标的守则。',
     gear: '随身器材：标签与器材清单。',
     quote: '结尾引言：正文与署名。',
@@ -73,9 +73,9 @@ const BLOCK_HINTS: Record<PageId, Record<string, string>> = {
 };
 
 const QUICK_LINK_HINTS: Record<string, string> = {
-  '/atlas': '飞羽图鉴 · 使用 BookOpen 图标',
-  '/map': '观测足迹 · 使用 MapPin 图标',
-  '/about': '关于这本图鉴 · 使用 Feather 图标',
+  '/atlas': '飞羽图鉴',
+  '/map': '观测足迹',
+  '/about': '关于羽迹',
 };
 
 const PAGE_TABS: Array<{ id: PageId; icon: typeof Home }> = [
@@ -158,7 +158,7 @@ export default function LayoutPage({
 
   const resetCurrent = () => {
     const label = PAGE_LABELS[tab];
-    const extra = tab === 'home' ? '（含主视觉标题与开场文字）' : '';
+  const extra = tab === 'home' ? '（含主视觉标题与说明文字）' : '';
     if (
       !window.confirm(
         `确认把「${label}」的区块顺序、启用状态与文案恢复为默认吗${extra}？当前对该页的布局修改会被覆盖。`,
@@ -217,8 +217,8 @@ export default function LayoutPage({
     <div className="studio-page studio-page--layout">
       <PageIntro
         eyebrow="LAYOUT · 页面布局"
-        title="决定每一页读起来的样子"
-        description="四个页面都由内容块按顺序拼成：可以启用或停用区块、调整先后，也可以改写标题、导语与关于页文案。所有改动实时写入本地配置，点击顶部「保存更改」后生效。"
+        title="页面布局与文案"
+        description="四个页面由内容块按顺序组成：可启用、停用或调整区块顺序，也可修改标题、导语与关于页文案。改动先写入本地配置，点击顶部「保存更改」后生效。"
         actions={
           <button type="button" className="st-btn st-btn--outline" onClick={resetCurrent}>
             <RotateCcw size={14} aria-hidden="true" />
@@ -339,7 +339,7 @@ function HomeLayout({
             <Field
               label="眉题"
               htmlFor="home-overview-eyebrow"
-              hint="显示在标题上方的小号文字（中英对照更有编辑感）。"
+              hint="显示在标题上方的小号文字，留空则不显示。"
             >
               <input
                 id="home-overview-eyebrow"
@@ -399,7 +399,7 @@ function HomeLayout({
             <Field
               label="展示数量"
               htmlFor="home-recent-count"
-              hint="首页最多展示的鸟种数量（1–12）。手动顺序与自动补位见「图片与顺序 → 最近收录」。"
+      hint="首页最多展示的鸟种数量（1–12）。手动顺序与自动补位见「图片与顺序 → 最近记录」。"
             >
               <input
                 id="home-recent-count"
@@ -455,6 +455,7 @@ function HomeLayout({
                     label="说明文案"
                     htmlFor={`home-quicklink-text-${itemIndex}`}
                     className="st-form-grid-full"
+                    hint="可选：留空则只显示图标与标题。"
                   >
                     <textarea
                       id={`home-quicklink-text-${itemIndex}`}
@@ -470,7 +471,7 @@ function HomeLayout({
             ))}
           </div>
           <p className="layout-inline-note">
-            跳转路径 <code>to</code> 固定为 /atlas、/map、/about，只读；图标会按路径自动匹配。
+            跳转路径 <code>to</code> 固定为 /atlas、/map、/about，只读。
           </p>
         </BlockShell>
       );
@@ -484,18 +485,18 @@ function HomeLayout({
       <section className="st-card layout-copy-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">HOME HERO COPY</span>
+            <span className="st-card-kicker">首页首屏文案</span>
             <h3>首页主视觉文案</h3>
           </div>
           <p className="st-card-note">
-            对应 <code>settings.home</code> 的 title / subtitle；留空则使用站点默认标题与开场文字。
+            对应 <code>settings.home</code> 的 title / subtitle；留空则使用站点默认标题与说明文字。
           </p>
         </header>
         <div className="st-form-grid">
           <Field
             label="主标题"
             htmlFor="home-title"
-            hint="留空 = 默认「循着羽迹，与飞鸟相遇。」；可用换行分成最多 3 行。"
+            hint="留空 = 默认「记录我见过的鸟」；可用换行分成最多 3 行。"
           >
             <textarea
               id="home-title"
@@ -508,7 +509,7 @@ function HomeLayout({
             />
           </Field>
           <Field
-            label="开场文字（副标题）"
+            label="说明文字（副标题）"
             htmlFor="home-subtitle"
             hint="留空 = 默认开场文案；每行会显示为一段，最多 160 字。"
           >
@@ -524,7 +525,7 @@ function HomeLayout({
           </Field>
         </div>
         <p className="layout-inline-note">
-          主视觉的大图与轮播顺序在「图片与顺序 → 首页轮播」中设置；主标题与开场文字随「保存更改」一起写入首页设置。
+            主视觉的大图与轮播顺序在「图片与顺序 → 首页轮播」中设置；主标题与说明文字随「保存更改」一起写入首页设置。
         </p>
       </section>
 
@@ -573,7 +574,7 @@ function AtlasLayout({
               <span className="st-count-pill">{blocks.length}</span>
             </h3>
           </div>
-          <p className="st-card-note">图鉴页由标题导语、筛选搜索与鸟种网格组成；可按需停用或重排。</p>
+          <p className="st-card-note">图鉴页由标题、说明、筛选搜索与鸟种网格组成；可按需停用或重排。</p>
         </header>
         <ol className="layout-block-list">
           {blocks.map((block: AtlasBlock, index) => {
@@ -613,7 +614,7 @@ function AtlasLayout({
                       label="导语 / 描述"
                       htmlFor="atlas-header-description"
                       className="st-form-grid-full"
-                      hint="显示在标题与收集进度下方的说明文字。"
+                      hint="显示在标题与记录摘要下方的说明文字，留空则不显示。"
                     >
                       <textarea
                         id="atlas-header-description"
@@ -665,7 +666,7 @@ function SpeciesLayout({
           </h3>
         </div>
         <p className="st-card-note">
-          当前共 {view.collected.length} 个已收录物种拥有可展示的照片；页面布局对所有物种档案页生效。
+          当前共 {view.collected.length} 个已记录物种拥有可展示的照片；页面布局对所有物种档案页生效。
         </p>
       </header>
       <ol className="layout-block-list">
@@ -957,7 +958,7 @@ function AboutLayout({
           </h3>
         </div>
         <p className="st-card-note">
-          关于页包含故事、野外原则、随身器材与结尾引言；文案与顺序均可自由编辑，默认值可直接从 <code>DEFAULT_SITE_CONFIG</code> 恢复。
+            关于页包含图鉴简介、拍摄原则、随身器材与结尾引言；文案与顺序均可自由编辑，默认值可直接从 <code>DEFAULT_SITE_CONFIG</code> 恢复。
         </p>
       </header>
       <ol className="layout-block-list">{blocks.map((block, index) => renderBlock(block, index))}</ol>

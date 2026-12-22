@@ -283,7 +283,6 @@ export default function App() {
       catalogTotal: allSpecies.length,
       sightings: allRecords.length,
       cities: cities.size,
-      groups: new Set(collectedSpecies.map((s) => s.group)).size,
     };
   }, [allRecords, collectedSpecies, allSpecies.length]);
 
@@ -688,6 +687,7 @@ export default function App() {
         <AtlasPage
           speciesList={allSpeciesWithSightings}
           collectedCount={collectedSpecies.length}
+          cities={stats.cities}
           config={siteConfig.pages.atlas}
         />
       );

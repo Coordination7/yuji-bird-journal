@@ -10,10 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  BIRD_GROUPS,
   IUCN_LABEL,
   SPECIES_CATALOG,
-  type BirdGroup,
   type BirdSpecies,
   type IucnCode,
 } from '../data/species';
@@ -92,7 +90,6 @@ export default function SpeciesEditorPage({
       item.name,
       item.englishName,
       item.latinName,
-      item.group,
       item.order,
       item.family,
       item.residency,
@@ -162,11 +159,9 @@ export default function SpeciesEditorPage({
     <div className="studio-page studio-page--species">
       <header className="studio-page-intro">
         <div className="studio-page-intro-text">
-          <span className="st-eyebrow">SPECIES · 物种词条</span>
-          <h2>物种档案与简介</h2>
-          <p>
-            编辑全部内置与自定义物种的资料卡：名称、分类、保护级别、栖息地与简介。修改会写入 site.speciesOverrides，按「保存词条」立即落盘，或稍后统一保存。
-          </p>
+          <span className="st-eyebrow">物种词条</span>
+          <h2>编辑物种</h2>
+          <p>编辑名称、分类、保护级别、栖息地与简介；保存后生效。</p>
         </div>
         <div className="studio-page-intro-actions">
           <button
@@ -184,7 +179,7 @@ export default function SpeciesEditorPage({
         <aside className="st-card species-list-card" aria-label="物种列表">
           <header className="species-list-head">
             <div>
-              <span className="st-card-kicker">CATALOGUE</span>
+              <span className="st-card-kicker">物种列表</span>
               <h3>
                 物种词条
                 <span className="st-count-pill">{view.species.length}</span>
@@ -297,9 +292,11 @@ export default function SpeciesEditorPage({
                           <span className="species-list-latin">{item.latinName}</span>
                         </span>
                         <span className="species-list-side">
-                          <span className="species-list-group">{item.group}</span>
+                          <span className="species-list-group">
+                            {item.order || item.family || '—'}
+                          </span>
                           <span className="species-list-count">
-                            {count > 0 ? `收录 ${count}` : '待收集'}
+                        {count > 0 ? `收录 ${count}` : '暂无照片'}
                           </span>
                         </span>
                       </button>
@@ -332,7 +329,9 @@ export default function SpeciesEditorPage({
                               <span className="species-list-latin">{item.latinName}</span>
                             </span>
                             <span className="species-list-side">
-                              <span className="species-list-group">{item.group}</span>
+                              <span className="species-list-group">
+                                {item.order || item.family || '—'}
+                              </span>
                               <span className="species-list-count species-list-count--deleted">
                                 已删除
                               </span>
@@ -366,15 +365,15 @@ export default function SpeciesEditorPage({
                 <div className="species-editor-title">
                   <span className="st-card-kicker">
                     {selectedIsDeleted
-                      ? 'SPECIES ENTRY · 已删除的内置词条'
-                      : `SPECIES ENTRY · ${String(orderIndex + 1).padStart(2, '0')} / ${view.species.length}`}
+                      ? '已删除的内置词条'
+                      : `物种词条 · ${String(orderIndex + 1).padStart(2, '0')} / ${view.species.length}`}
                   </span>
                   <h3>
                     {species.name}
                     <span className="species-editor-latin">{species.latinName}</span>
                   </h3>
                   <p className="species-editor-sub">
-                    {species.englishName || '—'} · {species.group} · {species.order} / {species.family}
+                    {species.englishName || '—'} · {species.order} / {species.family}
                   </p>
                   <div className="species-editor-badges">
                     {selectedIsDeleted ? (
@@ -400,7 +399,7 @@ export default function SpeciesEditorPage({
                           <Badge tone="neutral">内置物种</Badge>
                         )}
                         <Badge tone="pine">
-                          {sightings.length > 0 ? `已收录 ${sightings.length} 张` : '待收集'}
+                    {sightings.length > 0 ? `已收录 ${sightings.length} 张` : '暂无照片'}
                         </Badge>
                         <Badge tone="neutral">图鉴排序 #{orderIndex + 1}</Badge>
                       </>
@@ -416,7 +415,7 @@ export default function SpeciesEditorPage({
                       <Trash2 size={22} />
                     </span>
                     <div className="species-deleted-copy">
-                      <span className="st-mini-label">DELETED SPECIES ENTRY</span>
+                    <span className="st-mini-label">已删除的内置词条</span>
                       <strong>词条「{species.name}」已从站点删除</strong>
                       <p>
                         它不会出现在公开图鉴、首页「最近收录」、搜索、地图与统计中；图鉴编号会由剩余可见物种重新排列。
@@ -427,7 +426,7 @@ export default function SpeciesEditorPage({
                           : '删除时已一并处理它的照片：远端上传照片已彻底删除，内置示例原图仍随程序保留。'}
                       </p>
                       <p>
-                        恢复词条后，它会回到图鉴的待收集列表（若仍有照片则自动成为已收录）；之前对词条的覆盖修改不会恢复。
+                    恢复词条后，它会回到图鉴的暂无照片列表（有照片后自动显示）；词条覆盖修改不会恢复。
                       </p>
                     </div>
                   </div>
@@ -451,7 +450,7 @@ export default function SpeciesEditorPage({
                     </strong>
                     <span className="species-cover-meta">
                       图鉴排序第 {orderIndex + 1} 位 / 共 {view.species.length} 个物种
-                      {sightings.length > 0 ? ` · 收录 ${sightings.length} 张照片` : ' · 上传照片后会自动成为已收录物种'}
+                      {sightings.length > 0 ? ` · 收录 ${sightings.length} 张照片` : ' · 上传照片后会自动显示'}
                     </span>
                     <div className="species-cover-controls">
                       <select
@@ -515,20 +514,6 @@ export default function SpeciesEditorPage({
                         maxLength={80}
                         onChange={(event) => updateField('latinName', event.target.value)}
                       />
-                    </Field>
-                    <Field label="生态类群" htmlFor="species-group">
-                      <select
-                        id="species-group"
-                        className="st-select"
-                        value={species.group}
-                        onChange={(event) => updateField('group', event.target.value as BirdGroup)}
-                      >
-                        {BIRD_GROUPS.map((group) => (
-                          <option key={group} value={group}>
-                            {group}
-                          </option>
-                        ))}
-                      </select>
                     </Field>
                     <Field label="目" htmlFor="species-order">
                       <input
@@ -648,7 +633,7 @@ export default function SpeciesEditorPage({
                       label="物种简介"
                       htmlFor="species-description"
                       className="st-form-grid-full"
-                      hint="建议 60–200 字，写下识别特征、习性，或一次相遇的印象。"
+                      hint="建议 60–200 字，写识别特征、习性与分布。"
                     >
                       <textarea
                         id="species-description"
@@ -680,11 +665,11 @@ export default function SpeciesEditorPage({
                         <>
                           <span className="st-mod-dot" aria-hidden="true" />
                           <span>
-                            此词条已有自定义修改。保存后，图鉴、物种页与首页都会使用这里的文案。
+                            已有自定义修改；保存后图鉴、物种页与首页使用这里的文案。
                           </span>
                         </>
                       ) : (
-                        <span>当前显示的是默认词条内容；直接修改上方字段即可开始创建覆盖。</span>
+                        <span>当前为默认内容；修改上方字段即可创建自定义版本。</span>
                       )}
                     </div>
                   </div>
@@ -791,7 +776,7 @@ export default function SpeciesEditorPage({
             <EmptyState
               icon={BookOpen}
               title="从左侧选择一个物种"
-              text="选中后即可编辑它的名称、分类、保护级别、栖息地与简介，也可以删除或恢复词条。"
+            text="选择左侧词条后，可编辑名称、分类、保护级别、栖息地与简介。"
             />
           )}
         </section>

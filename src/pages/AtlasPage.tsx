@@ -1,17 +1,33 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ArrowUpRight, Feather, Search, X } from 'lucide-react';
-import { BIRD_GROUPS, IUCN_LABEL, type BirdGroup } from '../data/species';
+import { IUCN_LABEL } from '../data/species';
 import { cx } from '../lib/format';
 import { Link } from '../lib/router';
 import { getPhotoUrls, type SpeciesWithSightings } from '../lib/types';
 import type { AtlasBlock, AtlasHeaderBlock } from '../lib/siteConfig';
 
 type StatusFilter = 'all' | 'collected' | 'uncollected';
-type GroupFilter = 'all' | BirdGroup;
+type OrderFilter = 'all' | string;
+
+const UNCLASSIFIED_ORDER = '未分类';
+
+function orderKey(bird: { order?: string | null }): string {
+  const value = bird.order?.trim();
+  return value && value !== '—' ? value : UNCLASSIFIED_ORDER;
+}
+
+function orderBadge(bird: { order?: string | null; family?: string | null }): string {
+  const order = bird.order?.trim();
+  if (order && order !== '—') return order;
+  const family = bird.family?.trim();
+  if (family && family !== '—') return family;
+  return '—';
+}
 
 interface AtlasPageProps {
   speciesList: SpeciesWithSightings[];
   collectedCount: number;
+  cities: number;
   config: { blocks: AtlasBlock[] };
 }
 
@@ -37,9 +53,9 @@ function TitleLines({ text }: { text: string }) {
   );
 }
 
-export default function AtlasPage({ speciesList, collectedCount, config }: AtlasPageProps) {
+export default function AtlasPage({ speciesList, collectedCount, cities, config }: AtlasPageProps) {
   const [status, setStatus] = useState<StatusFilter>('all');
-  const [group, setGroup] = useState<GroupFilter>('all');
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>('all');
   const [query, setQuery] = useState('');
 
   const enabledBlocks = config.blocks.filter((block) => block.enabled);
@@ -50,13 +66,17 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
   const collected = speciesList.filter((bird) => bird.sightings.length > 0);
   const uncollected = speciesList.filter((bird) => bird.sightings.length === 0);
   const total = speciesList.length;
-  const percent = total > 0 ? Math.round((collectedCount / total) * 100) : 0;
 
-  const groupCounts = useMemo(() => {
-    const counts = new Map<BirdGroup, number>();
-    for (const name of BIRD_GROUPS) counts.set(name, 0);
-    for (const bird of speciesList) counts.set(bird.group, (counts.get(bird.group) ?? 0) + 1);
-    return counts;
+  // 目筛选：按物种数降序，数量相同按名称排序；缺失/— 归入「未分类」。
+  const orderCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const bird of speciesList) {
+      const key = orderKey(bird);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'),
+    );
   }, [speciesList]);
 
   const filtered = useMemo(() => {
@@ -65,18 +85,18 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
       const isCollected = bird.sightings.length > 0;
       if (status === 'collected' && !isCollected) return false;
       if (status === 'uncollected' && isCollected) return false;
-      if (group !== 'all' && bird.group !== group) return false;
+      if (orderFilter !== 'all' && orderKey(bird) !== orderFilter) return false;
       if (!q) return true;
-      return [bird.name, bird.englishName, bird.latinName, bird.group, bird.habitat, bird.description]
+      return [bird.name, bird.englishName, bird.latinName, bird.order, bird.family, bird.habitat, bird.description]
         .join(' ')
         .toLowerCase()
         .includes(q);
     });
-  }, [speciesList, status, group, query]);
+  }, [speciesList, status, orderFilter, query]);
 
   const resetFilters = () => {
     setStatus('all');
-    setGroup('all');
+    setOrderFilter('all');
     setQuery('');
   };
 
@@ -111,30 +131,17 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                 className="section-heading section-heading--dark atlas-heading atlas-hero"
               >
                 <div>
-                  <span className="eyebrow eyebrow--light">
-                    <i>01</i>
-                    The Avian Index · 飞羽图鉴
-                  </span>
                   <h1 id="atlas-title" className="section-title">
                     <TitleLines text={block.title} />
                   </h1>
                 </div>
                 <div className="atlas-summary">
                   <div className="atlas-summary-num">
-                    <strong>{String(collectedCount).padStart(2, '0')}</strong>
-                    <span>/ {String(total).padStart(2, '0')} 种已收录</span>
+                    <strong>{collectedCount}</strong>
+                    <span>已记录物种</span>
                   </div>
-                  <div
-                    className="atlas-progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={total}
-                    aria-valuenow={collectedCount}
-                    aria-label="图鉴收集进度"
-                  >
-                    <span style={{ width: `${percent}%` }} />
-                  </div>
-                  <p>{block.description}</p>
+                  <span className="atlas-summary-cities">走过 {cities} 座城市</span>
+                  {block.description.trim() !== '' && <p>{block.description}</p>}
                 </div>
               </div>
             );
@@ -147,35 +154,35 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                   <div
                     className="filter-row filter-row--dark atlas-status"
                     role="group"
-                    aria-label="按收集状态筛选"
+                    aria-label="按记录状态筛选"
                   >
                     {statusChip('all', '全部', total)}
-                    {statusChip('collected', '已收录', collected.length)}
-                    {statusChip('uncollected', '待收集', uncollected.length)}
+                    {statusChip('collected', '已记录', collected.length)}
+                    {statusChip('uncollected', '未记录', uncollected.length)}
                   </div>
                   <div
                     className="filter-row filter-row--dark atlas-groups"
                     role="group"
-                    aria-label="按生态类群筛选"
+                    aria-label="按目筛选"
                   >
                     <button
                       type="button"
-                      className={cx('filter-chip', 'filter-chip--dark', group === 'all' && 'is-active')}
-                      aria-pressed={group === 'all'}
-                      onClick={() => setGroup('all')}
+                      className={cx('filter-chip', 'filter-chip--dark', orderFilter === 'all' && 'is-active')}
+                      aria-pressed={orderFilter === 'all'}
+                      onClick={() => setOrderFilter('all')}
                     >
-                      <span>全部类群</span>
+                      <span>全部目</span>
                     </button>
-                    {BIRD_GROUPS.map((name) => (
+                    {orderCounts.map(([name, count]) => (
                       <button
                         key={name}
                         type="button"
-                        className={cx('filter-chip', 'filter-chip--dark', group === name && 'is-active')}
-                        aria-pressed={group === name}
-                        onClick={() => setGroup(name)}
+                        className={cx('filter-chip', 'filter-chip--dark', orderFilter === name && 'is-active')}
+                        aria-pressed={orderFilter === name}
+                        onClick={() => setOrderFilter(name)}
                       >
                         <span>{name}</span>
-                        <small>{groupCounts.get(name) ?? 0}</small>
+                        <small>{count}</small>
                       </button>
                     ))}
                   </div>
@@ -206,15 +213,6 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
 
           return (
             <Fragment key="grid">
-              <div className="atlas-result-line" aria-live="polite">
-                <span>
-                  显示 {filtered.length} / {total} 种
-                </span>
-                <span>
-                  已收录 {collected.length} 种 · 待收集 {uncollected.length} 种
-                </span>
-              </div>
-
               {filtered.length > 0 ? (
                 <div className="species-grid atlas-grid">
                   {filtered.map((bird) => {
@@ -231,8 +229,8 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                         className={cx('species-card', !isCollected && 'is-uncollected')}
                         aria-label={
                           isCollected
-                            ? `查看 ${bird.name} 的图鉴档案，已收录 ${bird.sightings.length} 张照片`
-                            : `查看待收集鸟种 ${bird.name} 的档案`
+                            ? `查看 ${bird.name} 的图鉴条目，已记录 ${bird.sightings.length} 张照片`
+                            : `查看未记录鸟种 ${bird.name} 的条目`
                         }
                       >
                         <div className="species-cover">
@@ -249,11 +247,11 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                           ) : (
                             <span className="species-placeholder" aria-hidden="true">
                               <Feather size={34} strokeWidth={1.2} />
-                              <em>待收录</em>
+                              <em>未记录</em>
                             </span>
                           )}
                           <span className="species-number">S—{String(number).padStart(2, '0')}</span>
-                          <span className="species-group">{bird.group}</span>
+                          <span className="species-group">{orderBadge(bird)}</span>
                         </div>
                         <div className="species-info">
                           <div className="species-name-row">
@@ -268,7 +266,6 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                           </p>
                           {isCollected ? (
                             <>
-                              <p className="species-desc">{bird.description}</p>
                               <div className="species-badges">
                                 <span>{bird.residency}</span>
                                 {bird.protection && (
@@ -284,14 +281,13 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                             </>
                           ) : (
                             <>
-                              <p className="species-desc species-desc--uncollected">{bird.habitat}</p>
                               <div className="species-badges">
                                 <span>{bird.residency}</span>
                                 {bird.protection && (
                                   <span className="species-badge--protect">{bird.protection}</span>
                                 )}
                                 <span className="species-badge--count species-badge--pending">
-                                  待收录 · 0 张
+                                  暂无照片
                                 </span>
                               </div>
                             </>
@@ -307,7 +303,7 @@ export default function AtlasPage({ speciesList, collectedCount, config }: Atlas
                     <Search size={28} />
                   </div>
                   <h3>没有找到符合条件的鸟种</h3>
-                  <p>换一个关键词，或者清除收集状态与生态类群筛选后再看看。</p>
+                  <p>换一个关键词，或清除筛选后再试试。</p>
                   <button type="button" className="btn btn-light" onClick={resetFilters}>
                     清除全部筛选
                   </button>

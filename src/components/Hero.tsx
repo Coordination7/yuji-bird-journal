@@ -16,10 +16,7 @@ import { Link } from '../lib/router';
 
 interface HeroStats {
   species: number;
-  catalogTotal: number;
-  sightings: number;
   cities: number;
-  groups: number;
 }
 
 export interface HeroSlide {
@@ -38,10 +35,8 @@ interface HeroProps {
   onAdd?: () => void;
 }
 
-const DEFAULT_TITLE = ['循着羽迹，', '与飞鸟相遇。'];
-const DEFAULT_SUBTITLE = 'Where feathers leave a trace.';
-const DEFAULT_DESCRIPTION =
-  '把清晨、风和快门声，夹进这本观鸟图鉴。\n这里收藏我遇见的鸟、停驻的地方，以及每一张照片背后的参数。';
+const DEFAULT_TITLE = '记录我见过的鸟';
+const DEFAULT_DESCRIPTION = '鸟种、时间、地点与影像，都收在这本图鉴里。';
 const CAROUSEL_INTERVAL = 6000;
 
 function prefersReducedMotion(): boolean {
@@ -118,17 +113,13 @@ export default function Hero({
   const { record, species } = current;
   const urls = getPhotoUrls(record);
   const customTitle = settings.title.trim();
-  const titleLines = customTitle
-    ? customTitle
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(0, 3)
-    : DEFAULT_TITLE;
-  const customDescription = settings.subtitle.trim();
-  const description = customDescription || DEFAULT_DESCRIPTION;
+  const titleLines = (customTitle || DEFAULT_TITLE)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const description = settings.subtitle.trim() || DEFAULT_DESCRIPTION;
   const descriptionLines = description.split(/\r?\n/);
-  const subtitle = customTitle ? 'Species · Encounters · Field notes' : DEFAULT_SUBTITLE;
   const hasEndPunctuation = /[。！？.!?]$/.test(titleLines[titleLines.length - 1] || '');
   // Keep the hero caption to one line where possible: city + site.
   const placeText = `${record.location.city} · ${record.location.site}`;
@@ -145,33 +136,21 @@ export default function Hero({
         <div className="hero-copy">
           <div className="hero-kicker">
             <span className="hero-kicker-line" aria-hidden="true" />
-            <span>Field Atlas</span>
-            <i aria-hidden="true" />
-            <span>Vol. 01</span>
+            <span>私人观鸟图鉴</span>
             <i aria-hidden="true" />
             <span>2025 — 2026</span>
           </div>
 
           <h1 id="hero-title" className={cx('hero-title', customTitle && 'hero-title--custom')}>
-            {customTitle ? (
-              titleLines.map((line, index) => (
-                <span className="hero-title-line" key={`${line}-${index}`}>
-                  {line}
-                  {index === titleLines.length - 1 && !hasEndPunctuation && (
-                    <span className="hero-title-dot">。</span>
-                  )}
-                </span>
-              ))
-            ) : (
-              <>
-                <span className="hero-title-line">循着羽迹，</span>
-                <span className="hero-title-line">
-                  与<span className="hero-title-accent">飞鸟</span>相遇<span className="hero-title-dot">。</span>
-                </span>
-              </>
-            )}
+            {titleLines.map((line, index) => (
+              <span className="hero-title-line" key={`${line}-${index}`}>
+                {line}
+                {index === titleLines.length - 1 && !hasEndPunctuation && (
+                  <span className="hero-title-dot">。</span>
+                )}
+              </span>
+            ))}
           </h1>
-          <p className="hero-title-en">{subtitle}</p>
 
           <p className="hero-lede">
             {descriptionLines.map((line, index) => (
@@ -185,48 +164,23 @@ export default function Hero({
           <div className="hero-cta">
             <Link className="btn btn-dark btn-lg" to="/atlas">
               <BookOpen size={17} aria-hidden="true" />
-              翻开飞羽图鉴
+              浏览图鉴
             </Link>
             <Link className="btn btn-quiet btn-lg" to="/map">
               <MapPin size={17} aria-hidden="true" />
-              查看观测足迹
+              查看足迹
             </Link>
           </div>
 
-          <dl className="hero-stats" aria-label="图鉴收集概览">
-            <div>
-              <dt>已收录</dt>
-              <dd>
-                <span className="stat-num">{String(stats.species).padStart(2, '0')}</span>
-                <span className="stat-unit">/ {stats.catalogTotal} 种</span>
-              </dd>
-              <span className="stat-en">Species</span>
+          <div className="hero-stats" role="group" aria-label="已记录物种与走过的城市">
+            <div className="hero-stat">
+              <span className="stat-num">{stats.species}</span>
+              <span className="stat-label">已记录物种</span>
             </div>
-            <div>
-              <dt>影像记录</dt>
-              <dd>
-                <span className="stat-num">{String(stats.sightings).padStart(2, '0')}</span>
-                <span className="stat-unit">张照片</span>
-              </dd>
-              <span className="stat-en">Photos</span>
+            <div className="hero-stat-cities">
+              走过 <strong>{stats.cities}</strong> 座城市
             </div>
-            <div>
-              <dt>观测城市</dt>
-              <dd>
-                <span className="stat-num">{String(stats.cities).padStart(2, '0')}</span>
-                <span className="stat-unit">座城市</span>
-              </dd>
-              <span className="stat-en">Cities</span>
-            </div>
-            <div>
-              <dt>生态类群</dt>
-              <dd>
-                <span className="stat-num">{String(stats.groups).padStart(2, '0')}</span>
-                <span className="stat-unit">大生态类群</span>
-              </dd>
-              <span className="stat-en">Groups</span>
-            </div>
-          </dl>
+          </div>
         </div>
 
         <div className="hero-visual">
@@ -289,7 +243,6 @@ export default function Hero({
               <span className="hero-badge hero-badge--right">{record.catalogNo}</span>
 
               <div className="hero-card-caption">
-                <span className="hero-caption-index">No. {record.catalogNo}</span>
                 <p className="hero-caption-when">
                   {formatDateDot(record.date)}
                   <em>{formatTime(record.date)}</em>
@@ -343,12 +296,6 @@ export default function Hero({
             )}
 
             <div className="hero-note-card" aria-hidden="true">
-              <div className="hero-note-head">
-                <span>Latest frame</span>
-                <span>
-                  {formatDateDot(record.date)} · {formatTime(record.date)}
-                </span>
-              </div>
               <div className="hero-note-exif">
                 <span>{record.exif.focalLength ?? '—'}</span>
                 <i />

@@ -120,7 +120,7 @@ export const SAMPLE_SIGHTINGS: SightingRecord[] = [
       pixelHeight: 853,
       fileSize: 53210,
     }),
-    tags: ['湿地', '猛禽', '越冬'],
+    tags: ['湿地', '悬停', '越冬'],
     image: photo('common-kestrel', 1280, 853),
     isSample: true,
     cropPosition: '42% 50%',

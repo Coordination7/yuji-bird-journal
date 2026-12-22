@@ -8,7 +8,6 @@ export class HttpError extends Error {
   }
 }
 
-export const BIRD_GROUPS = ['鸣禽', '涉禽', '游禽', '猛禽', '攀禽', '陆禽'];
 export const IUCN_CODES = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE'];
 export const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{1,80}$/;
 export const RECORD_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{4,100}$/;
@@ -41,8 +40,6 @@ export function normalizeSpecies(raw) {
   if (!ID_PATTERN.test(id)) throw new HttpError(400, '新鸟种 ID 不合法');
   const name = cleanText(raw.name, 60, '鸟种中文名');
   if (!name) throw new HttpError(400, '新鸟种需要一个中文名');
-  const group = cleanText(raw.group, 10, '生态类群') || '鸣禽';
-  if (!BIRD_GROUPS.includes(group)) throw new HttpError(400, '生态类群不在允许范围内');
   const iucn = cleanText(raw.iucn, 2, 'IUCN 等级') || 'LC';
   if (!IUCN_CODES.includes(iucn)) throw new HttpError(400, 'IUCN 等级不在允许范围内');
   const protection = cleanText(raw.protection, 40, '保护级别');
@@ -51,7 +48,6 @@ export function normalizeSpecies(raw) {
     name,
     englishName: cleanText(raw.englishName, 120, '英文名') || '—',
     latinName: cleanText(raw.latinName, 120, '学名') || '—',
-    group,
     order: cleanText(raw.order, 60, '目') || '—',
     family: cleanText(raw.family, 60, '科') || '—',
     residency: cleanText(raw.residency, 30, '居留型') || '留鸟',

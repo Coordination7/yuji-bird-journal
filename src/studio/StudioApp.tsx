@@ -71,12 +71,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: '概览', kicker: 'STUDIO · OVERVIEW', icon: LayoutDashboard },
-  { id: 'photos', label: '照片', kicker: 'STUDIO · COLLECTION', icon: Images },
-  { id: 'species', label: '物种词条', kicker: 'STUDIO · SPECIES', icon: BookOpen },
-  { id: 'layout', label: '页面布局', kicker: 'STUDIO · LAYOUT', icon: LayoutTemplate },
-  { id: 'order', label: '图片与顺序', kicker: 'STUDIO · MEDIA & ORDER', icon: ListOrdered },
-  { id: 'sync', label: '同步发布', kicker: 'STUDIO · PUBLISH', icon: CloudUpload },
+  { id: 'overview', label: '概览', kicker: '工作台', icon: LayoutDashboard },
+  { id: 'photos', label: '照片', kicker: '工作台', icon: Images },
+  { id: 'species', label: '物种词条', kicker: '工作台', icon: BookOpen },
+  { id: 'layout', label: '页面布局', kicker: '工作台', icon: LayoutTemplate },
+  { id: 'order', label: '图片与顺序', kicker: '工作台', icon: ListOrdered },
+  { id: 'sync', label: '同步发布', kicker: '工作台', icon: CloudUpload },
 ];
 
 function readPageFromHash(): StudioPage {
@@ -266,7 +266,7 @@ export default function StudioApp() {
     document.documentElement.classList.add('studio-mode');
     document.body.classList.add('studio-mode');
     const previousTitle = document.title;
-    document.title = '羽迹工作台 · Studio';
+  document.title = '羽迹 · 内容工作台';
     return () => {
       document.documentElement.classList.remove('studio-mode');
       document.body.classList.remove('studio-mode');
@@ -1049,7 +1049,7 @@ export default function StudioApp() {
       const saved = await saveSite({
         site: nextSite,
         home: homeRef.current,
-        message: `词条「${species.name}」已恢复为待收集并保存到本地，可一键同步到网页；照片不会自动恢复，可在「照片 → 显示已删除的示例」中恢复。`,
+    message: `词条「${species.name}」已恢复为暂无照片并保存到本地，可一键同步到网页；照片不会自动恢复，可在「照片 → 显示已删除的示例」中恢复。`,
       });
       if (!saved) {
         pushToast('error', '词条已从当前草稿恢复，但保存失败；请点击「保存更改」重试。');
@@ -1074,7 +1074,7 @@ export default function StudioApp() {
           <span className="studio-boot-logo">
             <LogoMark size={46} />
           </span>
-          <span className="st-eyebrow">YUJI STUDIO · 内容工作台</span>
+          <span className="st-eyebrow">内容工作台</span>
           <h1>羽迹 · 观鸟图鉴工作台</h1>
           <p className="studio-boot-status" role="status">
             <LoaderCircle size={16} className="spin" aria-hidden="true" />
@@ -1092,7 +1092,7 @@ export default function StudioApp() {
           <span className="studio-boot-logo">
             <LogoMark size={46} />
           </span>
-          <span className="st-eyebrow">CONNECTION ERROR</span>
+          <span className="st-eyebrow">连接失败</span>
           <h1>无法打开内容工作台</h1>
           <p className="studio-boot-error">{loadError ?? '本地工作台数据不完整，请重试。'}</p>
           <ul className="studio-boot-tips">
@@ -1126,12 +1126,12 @@ export default function StudioApp() {
           <LogoMark size={38} className="studio-brand-mark" />
           <div className="studio-brand-text">
             <span className="studio-brand-cn">羽迹</span>
-            <span className="studio-brand-en">FIELD ATLAS · STUDIO</span>
+            <span className="studio-brand-en">观鸟图鉴 · 工作台</span>
           </div>
         </div>
         <div className="studio-brand-note">
           <span>内容工作台</span>
-          <em>CONTENT DESK</em>
+          <em>仅本机</em>
         </div>
 
         <nav className="studio-nav" aria-label="工作台导航">

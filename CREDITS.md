@@ -52,3 +52,12 @@
 - [lucide-react](https://lucide.dev/) — ISC
 - [Playwright Core](https://playwright.dev/)（仅用于本仓库的验证脚本）— Apache-2.0
 - [Pillow](https://python-pillow.org/)（仅用于离线图片／字体预处理）— HPND
+
+## 器材数据（相机 / 镜头）
+
+桌面端的机身 / 镜头下拉目录仅在编辑照片时由本机 Node 服务联网抓取（结果缓存于本机 `data/cache/equipment.json`，14 天刷新；公开的 GitHub Pages 静态站不请求，也不包含完整在线目录）。
+
+- **LensDB**（镜头目录）：<https://github.com/Luminoid/lens-db>，许可 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本项目仅取其中的品牌、型号、卡口、年份等事实字段用于检索/排序，并做了筛选、名称归并、中文展示与常用度排序（非原库原样分发）；不抓取图片与价格。
+- **Camera Database**（机身目录）：<https://github.com/Rayan749/CameraDatabase>，许可 [MIT](https://github.com/Rayan749/CameraDatabase/blob/main/LICENSE)。本项目仅取品牌、型号、年份等事实字段用于检索/排序，并做了筛选与名称归并。
+- **Nikon 本地常见基线**：`server/data/nikon-gear.json` 由 `scripts/prepare-gear.mjs` 生成（Z 卡口镜头名称/年份来自 LensDB，机身名称/年份来自 Camera Database；Nikon F 卡口常见镜头型号名按 Nikon 官方命名人工整理）。
+- **常用度排序**：先按本机数据库中**本人上传照片**的 EXIF 机身 / 镜头出现次数（不使用内置示例照片），再按本地常用尼康顺序、在线品牌优先级与发布年份排序；不代表市场销量或官方排名。示例照片的 EXIF 不会计入使用次数。

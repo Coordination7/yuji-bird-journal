@@ -136,9 +136,9 @@ export default function MediaOrderPage({
   return (
     <div className="studio-page studio-page--order">
       <PageIntro
-        eyebrow="MEDIA & ORDER · 图片与顺序"
-        title="安排图片出现的先后"
-        description="首页轮播、最近收录、图鉴顺序、照片顺序与物种封面都在这里统一调整。顺序会写回 site 的对应字段并立即反映到公开页面；别忘了最后点击「保存更改」。"
+        eyebrow="图片与顺序"
+        title="调整顺序与封面"
+        description="调整首页轮播、最近收录、图鉴顺序、照片顺序与物种封面；保存后生效。"
         actions={
           <button
             type="button"
@@ -293,7 +293,7 @@ function HeroOrderTab({
       <section className="st-card order-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">HERO SLIDES</span>
+            <span className="st-card-kicker">轮播照片</span>
             <h3>
               首页轮播顺序
               <span className="st-count-pill">{isFallback ? '自动回退' : slides.length}</span>
@@ -430,7 +430,7 @@ function HeroOrderTab({
       <section className="st-card order-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">ADD TO SLIDESHOW</span>
+            <span className="st-card-kicker">添加轮播</span>
             <h3>
               候选照片
               <span className="st-count-pill">{candidates.length}</span>
@@ -536,7 +536,7 @@ function RecentOrderTab({
   const candidates = view.collected.filter((item) => {
     if (selectedIds.includes(item.id)) return false;
     if (!q) return true;
-    return [item.name, item.englishName, item.latinName, item.group]
+    return [item.name, item.englishName, item.latinName, item.order, item.family]
       .join(' ')
       .toLowerCase()
       .includes(q);
@@ -563,7 +563,7 @@ function RecentOrderTab({
       <section className="st-card order-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">RECENTLY COLLECTED</span>
+            <span className="st-card-kicker">最近收录</span>
             <h3>
               最近收录顺序
               <span className="st-count-pill">
@@ -625,7 +625,7 @@ function RecentOrderTab({
               compact
               icon={Sparkles}
               title="按日期自动取最新"
-              text="手动顺序为空时，首页会自动展示最近拍摄的鸟种。也可以从右侧添加你希望优先出现的物种。"
+              text="未设置手动顺序时，首页会自动展示最近拍摄的鸟种；也可以从右侧添加需要优先展示的物种。"
             />
           ) : (
             <ul className="order-list">
@@ -648,7 +648,7 @@ function RecentOrderTab({
                       )}
                     </div>
                     <div className="order-meta">
-                      <span>{item.group}</span>
+                      <span>{item.order || item.family || '—'}</span>
                       <span aria-hidden="true">·</span>
                       <span>收录 {item.sightings.length} 张</span>
                       {item.sightings[0] ? (
@@ -695,7 +695,7 @@ function RecentOrderTab({
       <section className="st-card order-card">
         <header className="st-card-head">
           <div>
-            <span className="st-card-kicker">ADD SPECIES</span>
+            <span className="st-card-kicker">添加物种</span>
             <h3>
               候选鸟种
               <span className="st-count-pill">{candidates.length}</span>
@@ -750,7 +750,7 @@ function RecentOrderTab({
                       <span className="order-inline-meta">{item.latinName}</span>
                     </div>
                     <div className="order-meta">
-                      <span>{item.group}</span>
+                      <span>{item.order || item.family || '—'}</span>
                       <span aria-hidden="true">·</span>
                       <span>收录 {item.sightings.length} 张</span>
                     </div>
@@ -798,7 +798,7 @@ function SpeciesOrderTab({
   const q = query.trim().toLowerCase();
   const filtered = q
     ? view.species.filter((item) =>
-        [item.name, item.englishName, item.latinName, item.group, item.order, item.family]
+        [item.name, item.englishName, item.latinName, item.order, item.family]
           .join(' ')
           .toLowerCase()
           .includes(q),
@@ -831,7 +831,7 @@ function SpeciesOrderTab({
     <section className="st-card order-card order-card--full">
       <header className="st-card-head">
         <div>
-          <span className="st-card-kicker">ATLAS ORDER</span>
+          <span className="st-card-kicker">图鉴顺序</span>
           <h3>
             图鉴顺序与编号
             <span className="st-count-pill">{view.species.length}</span>
@@ -894,11 +894,11 @@ function SpeciesOrderTab({
                     <div className="order-title-line">
                       <strong>{item.name}</strong>
                       <span className="order-inline-meta">{item.latinName}</span>
-                      <Badge tone="neutral">{item.group}</Badge>
+                      <Badge tone="neutral">{item.order || item.family || '—'}</Badge>
                       {(collection?.sightings.length ?? 0) > 0 ? (
                         <Badge tone="pine">已收录 {collection?.sightings.length}</Badge>
                       ) : (
-                        <Badge tone="muted">待收集</Badge>
+                          <Badge tone="muted">暂无照片</Badge>
                       )}
                     </div>
                     <div className="order-meta">
@@ -991,7 +991,7 @@ function PhotoOrderTab({
     <section className="st-card order-card order-card--full">
       <header className="st-card-head">
         <div>
-          <span className="st-card-kicker">PHOTO ORDER</span>
+          <span className="st-card-kicker">照片顺序</span>
           <h3>
             照片全局顺序
             <span className="st-count-pill">{view.records.length}</span>
@@ -1137,7 +1137,7 @@ function CoverOrderTab({
   const q = query.trim().toLowerCase();
   const rows = view.collected.filter((item) => {
     if (!q) return true;
-    return [item.name, item.englishName, item.latinName, item.group]
+    return [item.name, item.englishName, item.latinName, item.order, item.family]
       .join(' ')
       .toLowerCase()
       .includes(q);
@@ -1166,7 +1166,7 @@ function CoverOrderTab({
     <section className="st-card order-card order-card--full">
       <header className="st-card-head">
         <div>
-          <span className="st-card-kicker">SPECIES COVERS</span>
+          <span className="st-card-kicker">物种封面</span>
           <h3>
             物种封面
             <span className="st-count-pill">

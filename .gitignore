@@ -17,6 +17,7 @@ _keyboard.log
 .env
 data/
 _testdata*/
+_previewdata*/
 _e2e/
 _final-*.log
 

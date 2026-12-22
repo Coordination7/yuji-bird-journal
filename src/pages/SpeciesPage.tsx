@@ -97,7 +97,7 @@ export default function SpeciesPage({
         <nav className="breadcrumbs" aria-label="面包屑导航">
           <Link to="/atlas">
             <ArrowLeft size={14} aria-hidden="true" />
-            飞羽图鉴
+            图鉴
           </Link>
           <i aria-hidden="true" />
           <span>S—{String(number).padStart(2, '0')}</span>
@@ -125,7 +125,7 @@ export default function SpeciesPage({
                       <span className="species-profile-scrim" aria-hidden="true" />
                       <span className="species-profile-badge">
                         <Sparkles size={14} aria-hidden="true" />
-                        最近一次记录
+                        最近记录
                       </span>
                       <span className="species-profile-caption">
                         <span>
@@ -140,17 +140,13 @@ export default function SpeciesPage({
                   ) : (
                     <div className="species-profile-empty">
                       <Feather size={58} strokeWidth={1} aria-hidden="true" />
-                      <strong>这一页还留着空白</strong>
-                      <span>等待第一次在野外与它相遇</span>
+                      <strong>暂未记录</strong>
+                      <span>还没有它的照片</span>
                     </div>
                   )}
                 </div>
 
                 <div className="species-profile-info">
-                  <span className="eyebrow species-profile-eyebrow">
-                    <i>S—{String(number).padStart(2, '0')}</i>
-                    Avian Index · 图鉴档案
-                  </span>
                   <h1 className="species-profile-name">{species.name}</h1>
                   <p className="species-profile-latin">
                     <em>{species.englishName}</em>
@@ -159,7 +155,6 @@ export default function SpeciesPage({
                   </p>
 
                   <div className="detail-badges species-profile-badges">
-                    <span className="pill pill--group">{species.group}</span>
                     {taxonomy && <span className="pill">{taxonomy}</span>}
                     <span className="pill">{species.residency}</span>
                     {species.protection && <span className="pill pill--protect">{species.protection}</span>}
@@ -194,8 +189,8 @@ export default function SpeciesPage({
                     <span className={cx('species-collected-badge', !collected && 'is-empty')}>
                       <Camera size={16} aria-hidden="true" />
                       {collected
-                        ? `已收录 ${species.sightings.length} 张照片 · ${species.sightings.length} 次相遇`
-                        : '尚未收录 · 等待第一张照片'}
+                        ? `已记录 ${species.sightings.length} 张照片 · ${species.sightings.length} 条记录`
+                        : '未记录 · 暂无照片'}
                     </span>
                     {isAdmin && (
                       <button
@@ -204,7 +199,7 @@ export default function SpeciesPage({
                         onClick={() => onAddForSpecies(species.id)}
                       >
                         <Plus size={16} aria-hidden="true" />
-                        为它添加照片
+                        添加照片
                       </button>
                     )}
                   </div>
@@ -220,21 +215,10 @@ export default function SpeciesPage({
               aria-labelledby="species-gallery-title"
             >
               <div className="species-gallery-head">
-                <div>
-                  <span className="eyebrow">
-                    <i>02</i>
-                    Field Records · 影像记录
-                  </span>
-                  <h2 id="species-gallery-title" className="section-title">
-                    {species.name}
-                    <span className="title-dot">.</span>
-                  </h2>
-                </div>
-                <p className="section-desc">
-                  {collected
-                    ? '这里只按鸟种归纳照片。点开任意一张，可以查看拍摄时间、地点、完整 EXIF 与拍摄备注。'
-                    : '上传照片时选择这个鸟种，它会自动出现在这里并计入图鉴收集进度。'}
-                </p>
+                <h2 id="species-gallery-title" className="section-title">
+                  {species.name}
+                  <span className="title-dot">.</span>
+                </h2>
               </div>
 
               {collected ? (
@@ -247,11 +231,11 @@ export default function SpeciesPage({
                 <div className="species-gallery-empty">
                   <Feather size={32} strokeWidth={1.3} aria-hidden="true" />
                   <div>
-                    <strong>这个物种还没有影像记录</strong>
+                    <strong>暂无照片</strong>
                     <p>
                       {isAdmin
-                        ? '点击「为它添加照片」，上传第一张照片即可点亮这张图鉴卡。'
-                        : '它还在等待站主在野外遇见并记录。'}
+                        ? '添加第一张照片，它会出现在这里。'
+                        : '还没有为它拍下照片。'}
                     </p>
                   </div>
                   {isAdmin && (

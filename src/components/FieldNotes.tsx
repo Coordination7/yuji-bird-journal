@@ -51,10 +51,7 @@ function StoryCopy({ block }: { block: AboutStoryBlock }) {
   const paragraphs = block.paragraphs.filter((paragraph) => paragraph.trim() !== '');
   return (
     <>
-      <span className="eyebrow">
-        <i>03</i>
-        {block.eyebrow}
-      </span>
+      {block.eyebrow.trim() !== '' && <span className="eyebrow">{block.eyebrow}</span>}
       <h1 id="notes-title" className="section-title notes-title">
         <TitleLines text={block.title} />
       </h1>

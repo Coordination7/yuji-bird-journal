@@ -11,33 +11,6 @@ const UA = 'YujiAtlasStudio/1.0 (+https://github.com/Coordination7/yuji-bird-jou
 const TTL = 24 * 60 * 60 * 1000;
 const ALLOWED_IUCN = new Set(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE']);
 
-const FAMILY_GROUP = {
-  鸥科: '游禽', 燕鸥科: '游禽', 海雀科: '游禽', 鹈鹕科: '游禽', 鸬鹚科: '游禽', 鲣鸟科: '游禽',
-  军舰鸟科: '游禽', Laridae: '游禽', Sternidae: '游禽', Alcidae: '游禽', Pelecanidae: '游禽',
-  Phalacrocoracidae: '游禽', Sulidae: '游禽', Fregatidae: '游禽',
-  鹭科: '涉禽', 鹮科: '涉禽', 鹳科: '涉禽', 鹤科: '涉禽', 反嘴鹬科: '涉禽', 鸻科: '涉禽',
-  鹬科: '涉禽', 秧鸡科: '涉禽', Ardeidae: '涉禽', Threskiornithidae: '涉禽', Ciconiidae: '涉禽',
-  Gruidae: '涉禽', Recurvirostridae: '涉禽', Charadriidae: '涉禽', Scolopacidae: '涉禽', Rallidae: '涉禽',
-};
-const ORDER_RULES = [
-  [/雀形目|Passeriformes/i, '鸣禽'],
-  [/鸡形目|Galliformes|鸽形目|Columbiformes|沙鸡目|Pterocliformes|鸨形目|Otidiformes|鸵鸟目|Struthioniformes|䳍形目|Tinamiformes|鹤鸵目|Casuariiformes|无翼鸟目|Apterygiformes|美洲鸵目|Rheiformes/i, '陆禽'],
-  [/隼形目|Falconiformes|鹰形目|Accipitriformes|鸮形目|Strigiformes|美洲鹫目|Cathartiformes/i, '猛禽'],
-  [/佛法僧目|Coraciiformes|犀鸟目|Bucerotiformes|䴕形目|Piciformes|鹃形目|Cuculiformes|鹦形目|Psittaciformes|雨燕目|Apodiformes|夜鹰目|Caprimulgiformes|咬鹃目|Trogoniformes|鼠鸟目|Coliiformes/i, '攀禽'],
-  [/雁形目|Anseriformes|䴙䴘目|Podicipediformes|潜鸟目|Gaviiformes|鹱形目|Procellariiformes|鹲形目|Phaethontiformes|企鹅目|Sphenisciformes/i, '游禽'],
-  [/鹤形目|Gruiformes|鸻形目|Charadriiformes|鹈形目|Pelecaniformes|鹳形目|Ciconiiformes|红鹳目|Phoenicopteriformes|鲣鸟目|Suliformes/i, '涉禽'],
-];
-
-export function inferBirdGroup(orderName = '', familyName = '') {
-  const family = String(familyName || '').trim();
-  if (FAMILY_GROUP[family]) return FAMILY_GROUP[family];
-  const order = String(orderName || '').trim();
-  for (const [re, group] of ORDER_RULES) {
-    if (re.test(order)) return group;
-  }
-  return '陆禽';
-}
-
 function cleanText(value) {
   return String(value || '')
     .replace(/\0/g, '')
@@ -212,7 +185,6 @@ export function createSpeciesOnlineService({ dataDir }) {
         name,
         englishName,
         latinName: taxon.name,
-        group: inferBirdGroup(orderName, familyName),
         order: orderName,
         family: familyName,
         residency: '待核实',
@@ -242,7 +214,7 @@ export function createSpeciesOnlineService({ dataDir }) {
           observations: Number(taxon.observations_count || 0),
           commonNameSource: taxon.preferred_common_name ? 'iNaturalist 中文俗名' : 'iNaturalist 英文俗名',
           notes: [
-            '分类、中文名、英文名、学名、生态类群与 IUCN 等级来自 iNaturalist / IUCN Red List。',
+            '分类、中文名、英文名、学名、目/科与 IUCN 等级来自 iNaturalist / IUCN Red List。',
             '居留型、保护级别、体长与栖息地未被该来源完整提供，已留空/标为“待核实”，请在保存前或之后核对补充。',
           ],
         },

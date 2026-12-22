@@ -179,31 +179,17 @@ export default function BirdMap({
       <div className="container">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">
-              <i>02</i>
-              Field Map · 飞羽地图
-            </span>
-            <h1 id="map-title" className="section-title">
-              把相遇，别在地图上<span className="title-dot">.</span>
-            </h1>
+            <h1 id="map-title" className="section-title">观测足迹</h1>
           </div>
-          <p className="section-desc">
-            从西溪的晨雾到洱海的晚风，每一次相遇都落在一个具体的坐标里。
-            点击地图上的圆点，重温那座城市的快门声。
-          </p>
         </div>
 
         <div className="map-layout">
           <div className="map-panel">
             <div className="map-panel-head">
-              <div>
-                <span className="map-panel-kicker">My field coordinates</span>
-                <p>
-                  {groups.length} 座城市 <i /> {groups.reduce((n, g) => n + g.sites.length, 0)}{' '}
-                  处观测地 <i /> {records.length} 次相遇
-                </p>
-              </div>
-              <span className="map-panel-range">73°E — 135°E&nbsp;&nbsp;·&nbsp;&nbsp;18°N — 54°N</span>
+              <p>
+                {groups.length} 座城市 <i /> {groups.reduce((n, g) => n + g.sites.length, 0)}{' '}
+                处观测地 <i /> {records.length} 条记录
+              </p>
             </div>
 
             <div className={cx('map-stage', view.scale > 1.02 && 'is-zoomed')}>
@@ -262,7 +248,7 @@ export default function BirdMap({
                           transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
                           role="button"
                           tabIndex={0}
-                          aria-label={`${shortLocation(group.province, group.city)}，${group.records.length} 次相遇`}
+                  aria-label={`${shortLocation(group.province, group.city)}，${group.records.length} 条记录`}
                           onClick={(event) => {
                             event.stopPropagation();
                             setSelectedKey(group.key);
@@ -346,7 +332,7 @@ export default function BirdMap({
                 {view.scale.toFixed(1)}×
               </div>
               <p className="map-hint">
-                {view.scale > 1 ? '按住地图拖动 · 点击圆点切换城市' : '点击圆点 · 或用城市标签切换'}
+                {view.scale > 1 ? '拖动地图 · 点击圆点' : '点击圆点或城市标签切换'}
               </p>
               <span className="map-credit">地图轮廓仅作位置示意</span>
             </div>
@@ -356,17 +342,16 @@ export default function BirdMap({
             {selected ? (
               <>
                 <div className="map-side-head">
-                  <span className="map-side-kicker">Selected place</span>
                   <div className="map-city-line">
                     <h3>{selected.city}</h3>
                     <span>{selected.province === selected.city ? '中国' : selected.province}</span>
                   </div>
                   <p className="map-city-stats">
-                    <strong>{selected.records.length}</strong> 次相遇
+                    <strong>{selected.records.length}</strong> 条记录
                     <i aria-hidden="true" />
                     {selected.sites.length} 处观测地
                     <i aria-hidden="true" />
-                    {selected.speciesIds.length} 种飞羽
+                    {selected.speciesIds.length} 种鸟类
                   </p>
                 </div>
 
@@ -432,14 +417,14 @@ export default function BirdMap({
 
                 {unmappedCount > 0 && (
                   <p className="map-unmapped">
-                    另有 {unmappedCount} 条记录未填写坐标，暂未显示在地图上。
+                    另有 {unmappedCount} 条记录暂无坐标，未显示在地图上。
                   </p>
                 )}
               </>
             ) : (
               <div className="map-side-empty">
-                <h3>地图还在等第一个坐标</h3>
-                <p>记录时填写拍摄地点与经纬度，它就会出现在这里。</p>
+                <h3>暂无记录</h3>
+                <p>还没有可以落在地图上的照片。</p>
               </div>
             )}
           </aside>

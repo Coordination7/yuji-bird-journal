@@ -174,7 +174,7 @@ export const SPECIES_BLOCK_LABELS: Record<SpeciesBlock['id'], string> = {
 };
 
 export const ABOUT_BLOCK_LABELS: Record<AboutBlock['id'], string> = {
-  story: '图鉴故事',
+  story: '图鉴简介',
   principles: '野外原则',
   gear: '随身器材',
   quote: '结尾引言',
@@ -206,12 +206,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         {
           id: 'overview',
           enabled: true,
-          eyebrow: 'Collection Overview · 图鉴概览',
-          title: '把相遇，收进一本图鉴',
-          description:
-            '不必为每张照片写一篇长手记。只要记下鸟种、时间与地点，\n剩下的交给图鉴自动归纳：遇见过谁、在何处、还差哪些待收集。',
+          eyebrow: '',
+          title: '记录概览',
+          description: '',
         },
-        { id: 'recent', enabled: true, title: '最近收录', count: 4 },
+        { id: 'recent', enabled: true, title: '最近记录', count: 4 },
         {
           id: 'quickLinks',
           enabled: true,
@@ -219,17 +218,17 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             {
               to: '/atlas',
               title: '飞羽图鉴',
-              text: '按生态类群归纳的鸟种档案，已收录与待收集一目了然。',
+              text: '',
             },
             {
               to: '/map',
               title: '观测足迹',
-              text: '每一张照片的地点汇成地图上的圆点，看看在哪些城市遇见过它们。',
+              text: '',
             },
             {
               to: '/about',
-              title: '关于这本图鉴',
-              text: '野外原则、随身器材，以及这本图鉴是怎么被整理出来的。',
+              title: '关于羽迹',
+              text: '',
             },
           ],
         },
@@ -240,9 +239,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         {
           id: 'header',
           enabled: true,
-          title: '每一种相遇，\n都有一页档案',
-          description:
-            '按生态类群整理的私人鸟类清单。已经遇见的鸟种会拥有照片与影像档案，尚未遇见的保留位置，等待下一次在野外相遇。',
+          title: '飞羽图鉴',
+          description: '',
         },
         { id: 'controls', enabled: true },
         { id: 'grid', enabled: true },
@@ -259,12 +257,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         {
           id: 'story',
           enabled: true,
-          eyebrow: 'About · 关于这本图鉴',
-          title: '先看见，\n再按下快门',
-          lead: '“照片是相遇的凭证，不是占有的证明。”',
+          eyebrow: '',
+          title: '关于羽迹',
+          lead: '一本个人观鸟图鉴，记录我在野外见到的鸟。',
           paragraphs: [
-            '羽迹是一本持续更新的私人观鸟图鉴。从 2025 年春天开始，我把每一次与野鸟的相遇收进这里：一张照片、一个鸟种、一个地点，和相机替我留下的那一行参数。',
-            '我喜欢在清晨出门，沿着水边或林缘慢慢走。大多数时候什么也遇不到，但偶尔，会有一只鸟愿意多停留几秒。那些几秒，就是这张图鉴被慢慢填满的原因。',
+            '羽迹记录我见过的鸟：照片、鸟种、时间、地点，以及相机留下的拍摄参数。记录从 2025 年春天开始，多数是清晨在公园、水边和林缘的步行。',
+            '看到什么就记什么，不给鸟排名，也不追求拍全。对珍稀、营巢或越冬的鸟种，公开记录只保留到大致区域；照片保留原始参数，不做美化或删改。',
           ],
         },
         {
@@ -274,20 +272,20 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             {
               number: '01',
               icon: 'eye',
-              title: '留一点距离',
-              text: '用长焦代替靠近，用等待代替追逐。不为了画面惊飞一只正在休息的鸟。',
+              title: '保持距离',
+              text: '用长焦代替靠近，不为了画面惊飞正在休息的鸟。',
             },
             {
               number: '02',
               icon: 'shield',
-              title: '不公开敏感坐标',
-              text: '对珍稀、营巢或越冬的鸟种，公开记录只保留到县域范围，给它们留一片安静。',
+              title: '谨慎公开位置',
+              text: '对珍稀、营巢或越冬的鸟种，公开记录只保留到县域范围。',
             },
             {
               number: '03',
               icon: 'camera',
-              title: '让参数说真话',
-              text: '每张照片都保留真实的机身、镜头与曝光信息。EXIF 不会美化画面，它只负责如实作证。',
+              title: '保留原始参数',
+              text: '照片保留真实的机身、镜头与曝光信息，不做美化或删改。',
             },
           ],
         },
@@ -299,9 +297,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         },
         {
           id: 'quote',
-          enabled: true,
-          text: '快门只负责留住光。等待、距离与克制，是镜头之外的事。',
-          cite: '— 羽迹 · 野外手记',
+          enabled: false,
+          text: '观察，记录，不打扰。',
+          cite: '— 羽迹',
         },
       ],
     },

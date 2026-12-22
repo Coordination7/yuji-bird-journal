@@ -5,7 +5,7 @@ import { HttpError } from './validation.mjs';
 
 export function registerStudioRoutes(
   app,
-  { store, syncer, uploadFields, getUploadedFiles, parseJsonField, normalizeDraft, enabled },
+  { store, syncer, equipment, uploadFields, getUploadedFiles, parseJsonField, normalizeDraft, enabled },
 ) {
   if (!enabled) return;
 
@@ -71,6 +71,15 @@ export function registerStudioRoutes(
     const place = await store.rememberPlace(location);
     if (!place) throw new HttpError(400, '地点信息不完整，无法加入地点标签');
     res.json({ place, places: await store.getPlaces() });
+  });
+
+  app.get('/api/studio/equipment', async (req, res) => {
+    if (!equipment) throw new HttpError(503, '器材目录服务尚未就绪');
+    res.setHeader('Cache-Control', 'no-store');
+    const kind = String(req.query.kind || 'camera');
+    const q = String(req.query.q || '');
+    const limit = Number(req.query.limit) || 120;
+    res.json(await equipment.query({ kind, q, limit }));
   });
 
   app.get('/api/studio/sync/status', async (req, res) => {

@@ -1,0 +1,523 @@
+{
+  "generatedAt": "2026-12-22T09:05:25.283Z",
+  "note": "Local common Nikon baseline only. Runtime usage counts come exclusively from uploaded sightings; bundled sample photos are never counted.",
+  "sources": [
+    {
+      "name": "LensDB",
+      "url": "https://github.com/Luminoid/lens-db",
+      "license": "CC BY-NC-SA 4.0",
+      "usage": "Nikon Z lens model names, mounts and years"
+    },
+    {
+      "name": "Camera Database",
+      "url": "https://github.com/Rayan749/CameraDatabase",
+      "license": "MIT",
+      "usage": "Nikon camera body names and years"
+    },
+    {
+      "name": "Nikon official model naming (manually curated)",
+      "url": "https://www.nikon.com/",
+      "license": "Model names are factual identifiers",
+      "usage": "Nikon F-mount lens names; curation order"
+    }
+  ],
+  "cameras": [
+    {
+      "name": "Nikon Z8",
+      "brand": "Nikon",
+      "model": "Z8",
+      "year": 2023,
+      "rank": 1
+    },
+    {
+      "name": "Nikon Z9",
+      "brand": "Nikon",
+      "model": "Z9",
+      "year": 2022,
+      "rank": 2
+    },
+    {
+      "name": "Nikon Z6 III",
+      "brand": "Nikon",
+      "model": "Z6 III",
+      "year": 2024,
+      "rank": 3
+    },
+    {
+      "name": "Nikon Z6 II",
+      "brand": "Nikon",
+      "model": "Z6 II",
+      "year": 2020,
+      "rank": 4
+    },
+    {
+      "name": "Nikon Z5 II",
+      "brand": "Nikon",
+      "model": "Z5 II",
+      "year": 2025,
+      "rank": 5
+    },
+    {
+      "name": "Nikon Zf",
+      "brand": "Nikon",
+      "model": "Zf",
+      "year": 2023,
+      "rank": 6
+    },
+    {
+      "name": "Nikon Z7 II",
+      "brand": "Nikon",
+      "model": "Z7 II",
+      "year": 2020,
+      "rank": 7
+    },
+    {
+      "name": "Nikon Z50 II",
+      "brand": "Nikon",
+      "model": "Z50 II",
+      "year": 2024,
+      "rank": 8
+    },
+    {
+      "name": "Nikon Z30",
+      "brand": "Nikon",
+      "model": "Z30",
+      "year": 2022,
+      "rank": 9
+    },
+    {
+      "name": "Nikon Z fc",
+      "brand": "Nikon",
+      "model": "Z fc",
+      "year": 2021,
+      "rank": 10
+    },
+    {
+      "name": "Nikon Z50",
+      "brand": "Nikon",
+      "model": "Z50",
+      "year": 2019,
+      "rank": 11
+    },
+    {
+      "name": "Nikon Z5",
+      "brand": "Nikon",
+      "model": "Z5",
+      "year": 2020,
+      "rank": 12
+    },
+    {
+      "name": "Nikon Z6",
+      "brand": "Nikon",
+      "model": "Z6",
+      "year": 2018,
+      "rank": 13
+    },
+    {
+      "name": "Nikon Z7",
+      "brand": "Nikon",
+      "model": "Z7",
+      "year": 2018,
+      "rank": 14
+    },
+    {
+      "name": "Nikon ZR",
+      "brand": "Nikon",
+      "model": "ZR",
+      "year": 2025,
+      "rank": 15
+    },
+    {
+      "name": "Nikon D850",
+      "brand": "Nikon",
+      "model": "D850",
+      "year": 2017,
+      "rank": 16
+    },
+    {
+      "name": "Nikon D500",
+      "brand": "Nikon",
+      "model": "D500",
+      "year": 2016,
+      "rank": 17
+    },
+    {
+      "name": "Nikon D780",
+      "brand": "Nikon",
+      "model": "D780",
+      "year": 2020,
+      "rank": 18
+    },
+    {
+      "name": "Nikon D750",
+      "brand": "Nikon",
+      "model": "D750",
+      "year": 2014,
+      "rank": 19
+    },
+    {
+      "name": "Nikon D7200",
+      "brand": "Nikon",
+      "model": "D7200",
+      "year": 2015,
+      "rank": 20
+    },
+    {
+      "name": "Nikon D7100",
+      "brand": "Nikon",
+      "model": "D7100",
+      "year": 2013,
+      "rank": 21
+    },
+    {
+      "name": "Nikon D610",
+      "brand": "Nikon",
+      "model": "D610",
+      "year": 2013,
+      "rank": 22
+    },
+    {
+      "name": "Nikon D6",
+      "brand": "Nikon",
+      "model": "D6",
+      "year": 2020,
+      "rank": 23
+    },
+    {
+      "name": "Nikon D5",
+      "brand": "Nikon",
+      "model": "D5",
+      "year": 2016,
+      "rank": 24
+    },
+    {
+      "name": "Nikon D4S",
+      "brand": "Nikon",
+      "model": "D4S",
+      "year": 2014,
+      "rank": 25
+    }
+  ],
+  "lenses": [
+    {
+      "name": "NIKKOR Z 600mm f/4 TC VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 600mm f/4 TC VR S",
+      "mount": "Nikon Z",
+      "year": 2022,
+      "rank": 1
+    },
+    {
+      "name": "NIKKOR Z 400mm f/2.8 TC VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 400mm f/2.8 TC VR S",
+      "mount": "Nikon Z",
+      "year": 2022,
+      "rank": 2
+    },
+    {
+      "name": "NIKKOR Z 800mm f/6.3 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 800mm f/6.3 VR S",
+      "mount": "Nikon Z",
+      "year": 2022,
+      "rank": 3
+    },
+    {
+      "name": "NIKKOR Z 600mm f/6.3 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 600mm f/6.3 VR S",
+      "mount": "Nikon Z",
+      "year": 2023,
+      "rank": 4
+    },
+    {
+      "name": "NIKKOR Z 400mm f/4.5 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 400mm f/4.5 VR S",
+      "mount": "Nikon Z",
+      "year": 2022,
+      "rank": 5
+    },
+    {
+      "name": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+      "mount": "Nikon Z",
+      "year": 2023,
+      "rank": 6
+    },
+    {
+      "name": "NIKKOR Z 100-400mm f/4.5-5.6 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 100-400mm f/4.5-5.6 VR S",
+      "mount": "Nikon Z",
+      "year": 2022,
+      "rank": 7
+    },
+    {
+      "name": "NIKKOR Z 120-300mm f/2.8 TC VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 120-300mm f/2.8 TC VR S",
+      "mount": "Nikon Z",
+      "year": 2026,
+      "rank": 8
+    },
+    {
+      "name": "NIKKOR Z 70-200mm f/2.8 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 70-200mm f/2.8 VR S",
+      "mount": "Nikon Z",
+      "year": 2020,
+      "rank": 9
+    },
+    {
+      "name": "NIKKOR Z 70-200mm f/2.8 VR S II",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 70-200mm f/2.8 VR S II",
+      "mount": "Nikon Z",
+      "year": 2026,
+      "rank": 10
+    },
+    {
+      "name": "NIKKOR Z 24-120mm f/4 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-120mm f/4 S",
+      "mount": "Nikon Z",
+      "year": 2021,
+      "rank": 11
+    },
+    {
+      "name": "NIKKOR Z 24-70mm f/2.8 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-70mm f/2.8 S",
+      "mount": "Nikon Z",
+      "year": 2019,
+      "rank": 12
+    },
+    {
+      "name": "NIKKOR Z 24-70mm f/2.8 S II",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-70mm f/2.8 S II",
+      "mount": "Nikon Z",
+      "year": 2025,
+      "rank": 13
+    },
+    {
+      "name": "NIKKOR Z 24-70mm f/4 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-70mm f/4 S",
+      "mount": "Nikon Z",
+      "year": 2018,
+      "rank": 14
+    },
+    {
+      "name": "NIKKOR Z 24-200mm f/4-6.3 VR",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-200mm f/4-6.3 VR",
+      "mount": "Nikon Z",
+      "year": 2020,
+      "rank": 15
+    },
+    {
+      "name": "NIKKOR Z 28-400mm f/4-8 VR",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 28-400mm f/4-8 VR",
+      "mount": "Nikon Z",
+      "year": 2024,
+      "rank": 16
+    },
+    {
+      "name": "NIKKOR Z 70-180mm f/2.8",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 70-180mm f/2.8",
+      "mount": "Nikon Z",
+      "year": 2023,
+      "rank": 17
+    },
+    {
+      "name": "NIKKOR Z 28-75mm f/2.8",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 28-75mm f/2.8",
+      "mount": "Nikon Z",
+      "year": 2021,
+      "rank": 18
+    },
+    {
+      "name": "NIKKOR Z 85mm f/1.2 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 85mm f/1.2 S",
+      "mount": "Nikon Z",
+      "year": 2023,
+      "rank": 19
+    },
+    {
+      "name": "NIKKOR Z 85mm f/1.8 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 85mm f/1.8 S",
+      "mount": "Nikon Z",
+      "year": 2019,
+      "rank": 20
+    },
+    {
+      "name": "NIKKOR Z 50mm f/1.8 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 50mm f/1.8 S",
+      "mount": "Nikon Z",
+      "year": 2018,
+      "rank": 21
+    },
+    {
+      "name": "NIKKOR Z 35mm f/1.8 S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 35mm f/1.8 S",
+      "mount": "Nikon Z",
+      "year": 2018,
+      "rank": 22
+    },
+    {
+      "name": "NIKKOR Z MC 105mm f/2.8 VR S",
+      "brand": "Nikon",
+      "model": "NIKKOR Z MC 105mm f/2.8 VR S",
+      "mount": "Nikon Z",
+      "year": 2021,
+      "rank": 23
+    },
+    {
+      "name": "NIKKOR Z 135mm f/1.8 S Plena",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 135mm f/1.8 S Plena",
+      "mount": "Nikon Z",
+      "year": 2023,
+      "rank": 24
+    },
+    {
+      "name": "NIKKOR Z 24-105mm f/4-7.1",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 24-105mm f/4-7.1",
+      "mount": "Nikon Z",
+      "year": 2026,
+      "rank": 25
+    },
+    {
+      "name": "NIKKOR Z 28-135mm f/4 PZ",
+      "brand": "Nikon",
+      "model": "NIKKOR Z 28-135mm f/4 PZ",
+      "mount": "Nikon Z",
+      "year": 2025,
+      "rank": 26
+    },
+    {
+      "name": "AF-S NIKKOR 600mm f/4E FL ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 600mm f/4E FL ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 27
+    },
+    {
+      "name": "AF-S NIKKOR 500mm f/4E FL ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 500mm f/4E FL ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 28
+    },
+    {
+      "name": "AF-S NIKKOR 800mm f/5.6E FL ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 800mm f/5.6E FL ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 29
+    },
+    {
+      "name": "AF-S NIKKOR 500mm f/5.6E PF ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 500mm f/5.6E PF ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 30
+    },
+    {
+      "name": "AF-S NIKKOR 300mm f/4E PF ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 300mm f/4E PF ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 31
+    },
+    {
+      "name": "AF-S NIKKOR 200-500mm f/5.6E ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 200-500mm f/5.6E ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 32
+    },
+    {
+      "name": "AF-S NIKKOR 80-400mm f/4.5-5.6G ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 80-400mm f/4.5-5.6G ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 33
+    },
+    {
+      "name": "AF-S NIKKOR 70-200mm f/2.8E FL ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 70-200mm f/2.8E FL ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 34
+    },
+    {
+      "name": "AF-S NIKKOR 200-400mm f/4G ED VR II",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 200-400mm f/4G ED VR II",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 35
+    },
+    {
+      "name": "AF-S NIKKOR 300mm f/2.8G ED VR II",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 300mm f/2.8G ED VR II",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 36
+    },
+    {
+      "name": "AF-S NIKKOR 70-200mm f/4G ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 70-200mm f/4G ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 37
+    },
+    {
+      "name": "AF-S NIKKOR 24-120mm f/4G ED VR",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 24-120mm f/4G ED VR",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 38
+    },
+    {
+      "name": "AF-S NIKKOR 105mm f/1.4E ED",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 105mm f/1.4E ED",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 39
+    },
+    {
+      "name": "AF-S NIKKOR 200mm f/2G ED VR II",
+      "brand": "Nikon",
+      "model": "AF-S NIKKOR 200mm f/2G ED VR II",
+      "mount": "Nikon F",
+      "year": null,
+      "rank": 40
+    }
+  ]
+}

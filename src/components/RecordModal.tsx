@@ -1,8 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   CalendarDays,
-  Camera,
   Check,
   ChevronDown,
   Crosshair,
@@ -20,9 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  BIRD_GROUPS,
   IUCN_LABEL,
-  type BirdGroup,
   type BirdSpecies,
   type IucnCode,
 } from '../data/species';
@@ -108,7 +118,6 @@ interface OnlineBirdPayload {
   name?: string;
   englishName?: string;
   latinName?: string;
-  group?: string;
   order?: string;
   family?: string;
   residency?: string;
@@ -146,7 +155,6 @@ const INITIAL_CUSTOM = {
   name: '',
   englishName: '',
   latinName: '',
-  group: '鸣禽' as BirdGroup,
   order: '',
   family: '',
   residency: '留鸟',
@@ -231,12 +239,6 @@ const PROVINCES = [
 
 const RESIDENCY_OPTIONS = ['留鸟', '夏候鸟', '冬候鸟', '候鸟', '旅鸟', '留鸟 / 候鸟', '候鸟 / 留鸟'];
 
-const CORE_EXIF_KEYS: Array<keyof PhotoMeta> = [
-  'camera', 'lens', 'focalLength', 'focalLength35', 'aperture', 'shutter', 'iso',
-  'exposureCompensation', 'exposureProgram', 'meteringMode', 'whiteBalance',
-  'colorSpace', 'focusMode', 'software',
-];
-
 function localNow(): { date: string; time: string } {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -280,6 +282,645 @@ function normalizeMeta(meta: PhotoMeta): PhotoMeta {
   if (meta.pixelHeight) out.pixelHeight = meta.pixelHeight;
   if (meta.fileSize) out.fileSize = meta.fileSize;
   return out;
+}
+
+/* ---- Searchable scrollable combo (province / camera / lens) --------------- */
+interface ComboOption {
+  key: string;
+  value: string;
+  label: string;
+  meta?: string;
+  metaAccent?: boolean;
+  selected?: boolean;
+  group?: string;
+}
+
+interface ComboSelectProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: ComboOption[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+  invalid?: boolean;
+  placeholder?: string;
+  emptyText?: string;
+  loading?: boolean;
+  loadingText?: string;
+  footer?: ReactNode;
+  listLabel: string;
+  toggleLabel?: string;
+  autoComplete?: string;
+}
+
+function ComboSelect({
+  id,
+  value,
+  onChange,
+  options,
+  open,
+  onOpenChange,
+  query,
+  onQueryChange,
+  invalid = false,
+  placeholder,
+  emptyText = '没有匹配项',
+  loading = false,
+  loadingText = '加载中…',
+  footer,
+  listLabel,
+  toggleLabel = '列表',
+  autoComplete = 'off',
+}: ComboSelectProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [panelStyle, setPanelStyle] = useState<{
+    left: number;
+    width: number;
+    top?: number;
+    bottom?: number;
+    maxHeight: number;
+  } | null>(null);
+
+  const listId = `${id}-listbox`;
+  const optionDomId = (index: number) => `${id}-option-${index}`;
+
+  const updatePosition = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    const rect = input.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    if (rect.bottom < 0 || rect.top > viewportHeight) {
+      onOpenChangeRef.current(false);
+      return;
+    }
+    const width = Math.min(
+      Math.max(rect.width, Math.min(280, viewportWidth - 16)),
+      viewportWidth - 16,
+    );
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8));
+    const gap = 6;
+    const spaceBelow = viewportHeight - rect.bottom - gap - 10;
+    const spaceAbove = rect.top - gap - 10;
+    const openAbove = spaceBelow < 260 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(288, openAbove ? spaceAbove : spaceBelow));
+    setPanelStyle(
+      openAbove
+        ? { left, width, bottom: viewportHeight - rect.top + gap, maxHeight }
+        : { left, width, top: rect.bottom + gap, maxHeight },
+    );
+  };
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPanelStyle(null);
+      return;
+    }
+    updatePosition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && panelRef.current?.contains(target)) return;
+      updatePosition();
+    };
+    window.addEventListener('resize', handleScroll);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (rootRef.current?.contains(target) || panelRef.current?.contains(target))) {
+        return;
+      }
+      onOpenChange(false);
+    };
+    document.addEventListener('pointerdown', handlePointer, true);
+    return () => document.removeEventListener('pointerdown', handlePointer, true);
+  }, [open, onOpenChange]);
+
+  useEffect(() => {
+    if (open) setActiveIndex(0);
+  }, [open, query]);
+
+  useEffect(() => {
+    setActiveIndex((prev) => Math.max(0, Math.min(prev, options.length - 1)));
+  }, [options.length]);
+
+  const scrollActiveIntoView = (index: number) => {
+    window.requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      const option = panel?.querySelector<HTMLElement>(`[data-combo-index="${index}"]`);
+      if (!panel || !option) return;
+      const top = option.offsetTop;
+      const bottom = top + option.offsetHeight;
+      if (top < panel.scrollTop) panel.scrollTop = Math.max(0, top - 24);
+      else if (bottom > panel.scrollTop + panel.clientHeight) {
+        panel.scrollTop = bottom - panel.clientHeight + 6;
+      }
+    });
+  };
+
+  const choose = (option: ComboOption) => {
+    onChange(option.value);
+    onQueryChange('');
+    onOpenChange(false);
+    window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+        onOpenChange(false);
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        onOpenChange(true);
+        return;
+      }
+      if (!options.length) return;
+      setActiveIndex((prev) => {
+        const count = options.length;
+        const safe = Math.min(Math.max(prev, 0), count - 1);
+        const next = event.key === 'ArrowDown' ? (safe + 1) % count : (safe - 1 + count) % count;
+        scrollActiveIntoView(next);
+        return next;
+      });
+      return;
+    }
+    if (event.key === 'Enter' && open) {
+      event.preventDefault();
+      if (!options.length) return;
+      const index = Math.min(Math.max(activeIndex, 0), options.length - 1);
+      choose(options[index]);
+    }
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Node | null;
+    if (next && (rootRef.current?.contains(next) || panelRef.current?.contains(next))) return;
+    onOpenChange(false);
+  };
+
+  return (
+    <>
+      <div
+        ref={rootRef}
+        className={cx('scroll-combo', open && 'is-open')}
+        data-escape-local={open ? 'true' : undefined}
+        onBlur={handleBlur}
+      >
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-activedescendant={open && options[activeIndex] ? optionDomId(activeIndex) : undefined}
+          autoComplete={autoComplete}
+          spellCheck={false}
+          value={value}
+          onChange={(event) => {
+            const next = event.target.value;
+            onChange(next);
+            // Opening may reset the parent's query; keep the just-typed text as
+            // the filter/search query (typing into an already-selected combo).
+            if (!open) onOpenChange(true);
+            onQueryChange(next);
+          }}
+          onFocus={() => {
+            if (!open) onOpenChange(true);
+          }}
+          onClick={() => {
+            if (!open) onOpenChange(true);
+          }}
+          onKeyDown={handleKeyDown}
+          className={cx('scroll-combo-input', invalid && 'is-invalid')}
+          placeholder={placeholder}
+        />
+        <button
+          type="button"
+          className="scroll-combo-toggle"
+          tabIndex={-1}
+          aria-label={open ? `收起${toggleLabel}` : `展开${toggleLabel}`}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            inputRef.current?.focus({ preventScroll: true });
+            onOpenChange(!open);
+          }}
+        >
+          <ChevronDown size={16} aria-hidden="true" className={cx(open && 'is-open')} />
+        </button>
+      </div>
+      {open && panelStyle
+        ? createPortal(
+            <div
+              ref={panelRef}
+              id={listId}
+              className="scroll-combo-panel"
+              role="listbox"
+              aria-label={listLabel}
+              data-escape-local="true"
+              style={{
+                position: 'fixed',
+                left: panelStyle.left,
+                top: panelStyle.top,
+                bottom: panelStyle.bottom,
+                width: panelStyle.width,
+                maxHeight: panelStyle.maxHeight,
+              }}
+            >
+              {loading && options.length === 0 ? (
+                <div className="scroll-combo-state" role="status">
+                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                  {loadingText}
+                </div>
+              ) : options.length === 0 ? (
+                <div className="scroll-combo-state">{emptyText}</div>
+              ) : (
+                <div className="scroll-combo-options">
+                  {options.map((option, index) => {
+                    const showGroup =
+                      Boolean(option.group) &&
+                      (index === 0 || options[index - 1]?.group !== option.group);
+                    const selected = option.selected ?? option.value === value;
+                    return (
+                      <Fragment key={option.key}>
+                        {showGroup ? (
+                          <div className="scroll-combo-group" role="presentation">
+                            {option.group}
+                          </div>
+                        ) : null}
+                        <button
+                          type="button"
+                          id={optionDomId(index)}
+                          role="option"
+                          aria-selected={selected}
+                          tabIndex={-1}
+                          data-combo-index={index}
+                          className={cx(
+                            'scroll-combo-option',
+                            index === activeIndex && 'is-active',
+                            selected && 'is-selected',
+                          )}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          onClick={() => choose(option)}
+                        >
+                          <span className="scroll-combo-option-label">{option.label}</span>
+                          {option.meta ? (
+                            <span
+                              className={cx(
+                                'scroll-combo-option-meta',
+                                option.metaAccent && 'is-accent',
+                              )}
+                            >
+                              {option.meta}
+                            </span>
+                          ) : null}
+                        </button>
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              )}
+              {footer ? <div className="scroll-combo-footer">{footer}</div> : null}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
+interface GearItem {
+  id?: string;
+  name: string;
+  brand?: string;
+  year?: number | string;
+  kind?: string;
+  usedCount?: number;
+  lastUsedAt?: number;
+  source?: string;
+  aliases?: string[];
+}
+
+/** Case/whitespace/punctuation-insensitive key used for gear alias matching. */
+function compactGearText(value: string): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/** True when a typed/EXIF camera or lens value matches an item's name or one of its aliases. */
+function gearItemMatches(item: GearItem, value: string): boolean {
+  const typed = compactGearText(value);
+  if (!typed) return false;
+  const names = [item.name, ...(Array.isArray(item.aliases) ? item.aliases : [])];
+  return names.some((name) => compactGearText(name) === typed);
+}
+
+interface GearOnline {
+  status?: 'ready' | 'loading' | 'error' | string;
+  sources?: string[];
+  updatedAt?: number;
+}
+
+interface GearResponse {
+  ok?: boolean;
+  kind?: string;
+  query?: string;
+  items?: GearItem[];
+  total?: number;
+  online?: GearOnline | null;
+  error?: string;
+}
+
+interface GearFieldProps {
+  kind: 'camera' | 'lens';
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  cacheRef: { current: Map<string, GearResponse> };
+}
+
+function GearField({ kind, id, label, value, onChange, placeholder, cacheRef }: GearFieldProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState<GearItem[]>([]);
+  const [online, setOnline] = useState<GearOnline | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
+  const seqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const retriesRef = useRef(0);
+  const lastRequestedRef = useRef<string | null>(null);
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const manualRef = useRef(false);
+  const manualValueRef = useRef<string | null>(null);
+
+  const applyResponse = (data: GearResponse) => {
+    setItems(Array.isArray(data.items) ? data.items : []);
+    setOnline(data.online ?? null);
+    setError('');
+  };
+
+  const load = async (rawQuery: string, force = false) => {
+    const q = rawQuery.trim();
+    const key = `${kind}|${q}`;
+    lastRequestedRef.current = q;
+    if (!force) {
+      const cached = cacheRef.current.get(key);
+      if (cached) {
+        applyResponse(cached);
+        return;
+      }
+    }
+    const seq = ++seqRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(
+        `/api/studio/equipment?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}&limit=120`,
+        { signal: controller.signal, cache: 'no-store', credentials: 'same-origin' },
+      );
+      const data = (await res.json().catch(() => null)) as GearResponse | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !data || data.ok === false || !Array.isArray(data.items)) {
+        setOnline(null);
+        setError(
+          (data && typeof data.error === 'string' && data.error) ||
+            '器材库暂时不可用，可直接输入',
+        );
+        return;
+      }
+      cacheRef.current.set(key, data);
+      applyResponse(data);
+    } catch (err) {
+      if (seq !== seqRef.current) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setOnline(null);
+      setError('器材库暂时不可用，可直接输入');
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load('', false);
+    return () => {
+      seqRef.current += 1;
+      abortRef.current?.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const q = query.trim();
+    if (q === lastRequestedRef.current) return;
+    const timer = window.setTimeout(() => {
+      void load(q, false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, query]);
+
+  // Online catalogues may still be warming up: retry gently (2s → 4s → 8s)
+  // while this modal section stays mounted, without ever blocking the form.
+  useEffect(() => {
+    if (online?.status !== 'loading') {
+      retriesRef.current = 0;
+      return;
+    }
+    if (retriesRef.current >= 3) return;
+    const delay = [2000, 4000, 8000][retriesRef.current];
+    const timer = window.setTimeout(() => {
+      retriesRef.current += 1;
+      setRetryTick((n) => n + 1);
+      void load(queryRef.current.trim(), true);
+    }, delay);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online?.status, retryTick]);
+
+  const handleComboChange = (next: string) => {
+    // Typing or picking an item by hand counts as a manual value: never
+    // overwrite it with an alias-normalised catalogue name.
+    manualRef.current = true;
+    manualValueRef.current = next;
+    onChange(next);
+  };
+
+  // A parent-driven value change (EXIF parsed, record switched, field reset)
+  // is not a manual edit, so alias canonicalisation may run again.
+  useEffect(() => {
+    if (manualRef.current && manualValueRef.current !== value) {
+      manualRef.current = false;
+      manualValueRef.current = null;
+    }
+  }, [value]);
+
+  // Alias canonicalisation: EXIF / old records may spell "Nikon Z 8" while the
+  // catalogue item is "Nikon Z8" (or a lens alias omits the brand). Once the
+  // (re)loaded catalogue contains an alias match, normalise the untouched field
+  // to the canonical item name so saving/usedCount stays unified.
+  useEffect(() => {
+    if (manualRef.current) return;
+    const current = value.trim();
+    if (!current) return;
+    const matched = items.find((item) => gearItemMatches(item, current));
+    if (matched && matched.name !== value) {
+      onChangeRef.current(matched.name);
+    }
+  }, [items, value]);
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) return;
+    setQuery('');
+    if (error) {
+      void load('', true);
+    } else if (lastRequestedRef.current && lastRequestedRef.current !== '') {
+      void load('', false);
+    }
+  };
+
+  const qTrim = query.trim();
+  const options = useMemo<ComboOption[]>(() => {
+    const qLower = qTrim.toLowerCase();
+    const qCompact = compactGearText(qTrim);
+    const source = qLower
+      ? items.filter((item) =>
+          `${item.name} ${item.brand ?? ''}`.toLowerCase().includes(qLower) ||
+          [item.name, ...(Array.isArray(item.aliases) ? item.aliases : [])].some((name) =>
+            compactGearText(name).includes(qCompact),
+          ),
+        )
+      : items;
+    const current = value.trim();
+    const currentMatch = current ? items.find((item) => gearItemMatches(item, current)) : undefined;
+    const list: ComboOption[] = [];
+    const seen = new Set<string>();
+    const push = (item: GearItem, group: string) => {
+      const name = (item.name || '').trim();
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      const used = Number(item.usedCount || 0);
+      const year = item.year === undefined || item.year === null ? '' : String(item.year);
+      const meta =
+        used > 0
+          ? `已用 ${used} 次`
+          : [item.brand, year].filter(Boolean).join(' · ') || undefined;
+      list.push({
+        key: item.id || `${group}|${name}`,
+        value: name,
+        label: name,
+        meta,
+        metaAccent: used > 0,
+        selected: item === currentMatch,
+        group,
+      });
+    };
+    source.filter((item) => Number(item.usedCount || 0) > 0).forEach((item) => push(item, '我的常用'));
+    source.filter((item) => !(Number(item.usedCount || 0) > 0)).forEach((item) => push(item, '常用器材'));
+    // Only an unmatched value gets a pinned "当前输入" row; an alias match is
+    // already represented (and highlighted) by its catalogue item.
+    if (!qLower && current && !currentMatch) {
+      list.unshift({
+        key: `current:${current}`,
+        value: current,
+        label: current,
+        meta: '当前输入',
+        group: '当前输入',
+      });
+    }
+    return list;
+  }, [items, qTrim, value]);
+
+  const footer = (
+    <div className="gear-combo-status">
+      {error ? (
+        <>
+          <span>{error}</span>
+          <button
+            type="button"
+            className="gear-combo-retry"
+            onClick={() => void load(queryRef.current.trim(), true)}
+          >
+            重试
+          </button>
+        </>
+      ) : online?.status === 'loading' ? (
+        <span className="gear-combo-online">
+          <LoaderCircle size={11} className="spin" aria-hidden="true" />
+          在线同步中…
+        </span>
+      ) : online?.status === 'error' ? (
+        <span>在线来源暂不可用，使用本地列表</span>
+      ) : (
+        <span>LensDB × Camera Database</span>
+      )}
+      {loading ? <span className="gear-combo-search">检索中…</span> : null}
+    </div>
+  );
+
+  return (
+    <div className="form-field">
+      <label htmlFor={id}>{label}</label>
+      <ComboSelect
+        id={id}
+        value={value}
+        onChange={handleComboChange}
+        options={options}
+        open={open}
+        onOpenChange={handleOpenChange}
+        query={query}
+        onQueryChange={setQuery}
+        placeholder={placeholder}
+        emptyText={qTrim ? '没有匹配的器材' : '暂无常用器材，可直接输入'}
+        loading={loading && options.length === 0 && !error}
+        loadingText="正在读取器材…"
+        footer={footer}
+        listLabel={`${label}列表`}
+        toggleLabel={`${label}列表`}
+      />
+    </div>
+  );
 }
 
 export default function RecordModal({
@@ -350,6 +991,8 @@ export default function RecordModal({
   const [provinceSource, setProvinceSource] = useState<
     'online' | 'cache' | 'bundled' | 'local' | null
   >(null);
+  const [provinceOpen, setProvinceOpen] = useState(false);
+  const [provinceQuery, setProvinceQuery] = useState('');
   const [cityOptions, setCityOptions] = useState<GeoCityOption[]>([]);
   const [citySource, setCitySource] = useState<'online' | 'cache' | 'bundled' | 'local' | ''>('');
   const [cityNotice, setCityNotice] = useState('');
@@ -371,6 +1014,7 @@ export default function RecordModal({
   const [onlineInfo, setOnlineInfo] = useState<OnlineSpeciesInfo | null>(null);
   const onlineDetailSeqRef = useRef(0);
   const onlineDetailAbortRef = useRef<AbortController | null>(null);
+  const gearCacheRef = useRef<Map<string, GearResponse>>(new Map());
   const speciesQueryRef = useRef(speciesQuery);
   speciesQueryRef.current = speciesQuery;
 
@@ -384,17 +1028,13 @@ export default function RecordModal({
   const previewHeight = photo?.height ?? editing?.image.height;
   const previewPortrait = Boolean(previewWidth && previewHeight && previewHeight > previewWidth);
   const selectedSpecies = allSpecies.find((bird) => bird.id === speciesId);
-  const hasCoreExif = CORE_EXIF_KEYS.some((key) => {
-    const value = exif[key];
-    return value !== undefined && value !== null && value !== '';
-  });
 
   const filteredSpecies = useMemo(() => {
     const q = speciesQuery.trim().toLowerCase();
     if (!q) return allSpecies.slice(0, 8);
     return allSpecies
       .filter((bird) =>
-        [bird.name, bird.englishName, bird.latinName, bird.group]
+        [bird.name, bird.englishName, bird.latinName, bird.order, bird.family]
           .join(' ')
           .toLowerCase()
           .includes(q),
@@ -404,6 +1044,39 @@ export default function RecordModal({
 
   /* ---- Derived location / tag / online state ------------------------------ */
   const provinceNorm = normalizeProvinceName(province);
+  const filteredProvinces = useMemo(() => {
+    const rawQuery = provinceQuery.trim();
+    if (!rawQuery) return geoProvinces;
+    const lower = rawQuery.toLowerCase();
+    const normalized = normalizeProvinceName(rawQuery);
+    return geoProvinces.filter((item) => {
+      const full = item.fullName || item.name;
+      return (
+        item.name.toLowerCase().includes(lower) ||
+        full.toLowerCase().includes(lower) ||
+        normalizeProvinceName(item.name).includes(normalized) ||
+        normalizeProvinceName(full).includes(normalized)
+      );
+    });
+  }, [geoProvinces, provinceQuery]);
+  const provinceComboOptions = useMemo<ComboOption[]>(
+    () =>
+      filteredProvinces.map((item) => ({
+        key: item.name,
+        value: item.name,
+        label: item.name,
+        meta: item.fullName && item.fullName !== item.name ? item.fullName : undefined,
+      })),
+    [filteredProvinces],
+  );
+  const provinceSourceLabel =
+    provinceSource === 'online'
+      ? '联网'
+      : provinceSource === 'cache'
+        ? '缓存'
+        : provinceSource === 'bundled'
+          ? '本地备用'
+          : '本地';
   const cityOptionsForCurrent = useMemo(
     () => (provinceNorm && cityLoadedFor === provinceNorm ? cityOptions : []),
     [provinceNorm, cityLoadedFor, cityOptions],
@@ -983,10 +1656,6 @@ export default function RecordModal({
       const bird = data.bird as OnlineBirdPayload;
       const provenance = (data.provenance || {}) as OnlineProvenance;
       const iucnRaw = typeof bird.iucn === 'string' ? bird.iucn : '';
-      const groupRaw = typeof bird.group === 'string' ? bird.group : '';
-      const group = (BIRD_GROUPS as readonly string[]).includes(groupRaw)
-        ? (groupRaw as BirdGroup)
-        : '鸣禽';
       const iucn = (IUCN_CODES_ALL as string[]).includes(iucnRaw)
         ? (iucnRaw as IucnCode)
         : 'NE';
@@ -994,7 +1663,6 @@ export default function RecordModal({
         name: (bird.name || candidate.name || '').trim(),
         englishName: (bird.englishName || candidate.englishName || '').trim(),
         latinName: (bird.latinName || candidate.latinName || '').trim(),
-        group,
         order: (bird.order || '').trim(),
         family: (bird.family || '').trim(),
         residency: (bird.residency || '待核实').trim() || '待核实',
@@ -1140,7 +1808,6 @@ export default function RecordModal({
         name: custom.name.trim(),
         englishName: custom.englishName.trim() || '—',
         latinName: custom.latinName.trim() || '—',
-        group: custom.group,
         order: custom.order.trim() || '—',
         family: custom.family.trim() || '—',
         residency: custom.residency,
@@ -1149,7 +1816,7 @@ export default function RecordModal({
         endemic: custom.endemic,
         length: custom.length.trim() || '—',
         habitat: custom.habitat.trim() || '—',
-        description: custom.description.trim() || '这是一位新朋友，还没有写下更多介绍。',
+    description: custom.description.trim() || '暂无简介。',
       };
     }
 
@@ -1208,7 +1875,7 @@ export default function RecordModal({
       <header className="record-header">
         <div>
           <span className="record-header-kicker">
-            {editing ? `EDIT PHOTO · No. ${editing.catalogNo}` : `NEW PHOTO · No. ${nextCatalogNo}`}
+            {editing ? `编辑照片 · No. ${editing.catalogNo}` : `新照片 · No. ${nextCatalogNo}`}
           </span>
           <h2 id="record-modal-title">{editing ? '编辑照片信息' : '添加照片到图鉴'}</h2>
         </div>
@@ -1240,8 +1907,7 @@ export default function RecordModal({
               <div className="record-visual-head">
                 <span className="record-step">01</span>
                 <div>
-                  <h3>先放进一张照片</h3>
-                  <p>EXIF 会由相机写入的数据自动读取</p>
+                  <h3>上传照片</h3>
                 </div>
               </div>
 
@@ -1276,11 +1942,11 @@ export default function RecordModal({
                   {photoBusy && (
                     <div className="record-preview-overlay">
                       <LoaderCircle className="spin" size={26} aria-hidden="true" />
-                      正在读取照片与参数…
+                      正在读取照片…
                     </div>
                   )}
                   {dragActive && !photoBusy && (
-                    <div className="record-preview-overlay">松开鼠标，更换照片</div>
+                    <div className="record-preview-overlay">松开以更换照片</div>
                   )}
                   <div className="record-preview-bar">
                     <div>
@@ -1313,9 +1979,8 @@ export default function RecordModal({
                   <span className="upload-icon" aria-hidden="true">
                     {photoBusy ? <LoaderCircle className="spin" size={28} /> : <ImagePlus size={28} />}
                   </span>
-                  <strong>{photoBusy ? '正在处理照片…' : dragActive ? '把照片放在这里' : '把照片拖到这里'}</strong>
-                  <span>或点击选择一张照片</span>
-                  <small>JPG · PNG · WebP · HEIC / 最大显示尺寸 2200 px</small>
+                  <strong>{photoBusy ? '正在处理照片…' : dragActive ? '松开以添加照片' : '拖入照片，或点击选择'}</strong>
+                  <span>支持 JPG、PNG、WebP、HEIC</span>
                 </button>
               )}
 
@@ -1350,7 +2015,7 @@ export default function RecordModal({
                         : '已保留这张照片的参数'
                       : exifStatus === 'none'
                         ? '这张照片没有可读取的 EXIF'
-                        : '等待照片，自动读取参数'}
+                        : '自动读取 EXIF'}
                   </strong>
                 </div>
                 {exifStatus === 'found' && exifSummary.length > 0 && (
@@ -1362,24 +2027,19 @@ export default function RecordModal({
                 )}
                 <p>
                   {exifStatus === 'found'
-                    ? '拍摄时间与 GPS 已自动填入表单，可在右侧随时修改。'
+                    ? '时间、地点与参数已自动填入，可修改。'
                     : exifStatus === 'none'
-                      ? '没有关系，你可以在右侧的“拍摄参数”里手动补充。'
-                      : '机身、镜头、快门、光圈、ISO、时间与 GPS 坐标，都会自动尝试读取。'}
+                      ? '可在「拍摄参数」中补充。'
+                      : '上传后自动读取时间、地点与参数。'}
                 </p>
               </div>
 
               <div className="record-privacy">
                 <ShieldCheck size={18} aria-hidden="true" />
                 <p>
-                  <strong>发布后，所有访客都能看到</strong>
-                   照片与参数会保存到网站服务器，并出现在公开的飞羽图鉴与观测地图中。请确认内容适合公开。
+                  <strong>保存后公开可见</strong>
+                  照片与参数会在图鉴和地图中公开显示。
                 </p>
-              </div>
-
-              <div className="record-tip">
-                <FeatherGlyph />
-                <p>小提示：点击照片右上角的“更换照片”，可以随时替换当前选中的文件。</p>
               </div>
             </div>
           </aside>
@@ -1391,7 +2051,6 @@ export default function RecordModal({
                 <span className="record-step">02</span>
                 <div>
                   <h3 id="form-story-title">拍摄时间</h3>
-                  <p>通常已从照片 EXIF 自动读取；备注选填</p>
                 </div>
               </div>
 
@@ -1449,7 +2108,6 @@ export default function RecordModal({
                     {storyOpen ? '收起拍摄备注' : '添加拍摄备注（选填）'}
                     <ChevronDown size={15} className="story-toggle-chevron" aria-hidden="true" />
                   </button>
-                  <span>只会在照片详情里显示，不会出现在总览和首页。</span>
                 </div>
                 {storyOpen && (
                   <div className="story-fields form-field--full" id="record-story-fields">
@@ -1464,7 +2122,7 @@ export default function RecordModal({
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                         maxLength={600}
-                        placeholder="可以记下当时的光线、天气、拍摄距离、等待了多久，或任何想留在这张照片旁的情况。"
+                        placeholder="记录拍摄时的天气、光线或场景。"
                         className={errors.note ? 'is-invalid' : ''}
                       />
                       {errors.note && <p className="form-error">{errors.note}</p>}
@@ -1479,8 +2137,7 @@ export default function RecordModal({
               <div className="form-section-head">
                 <span className="record-step">03</span>
                 <div>
-                  <h3 id="form-species-title">这是哪位飞羽朋友？</h3>
-                  <p>从图鉴里选择，或为没有收录的它建立一张新档案</p>
+                <h3 id="form-species-title">鸟种</h3>
                 </div>
               </div>
 
@@ -1556,9 +2213,9 @@ export default function RecordModal({
                                   <small>
                                     {bird.englishName} · <em>{bird.latinName}</em>
                                   </small>
-                                </span>
-                                <span className="species-option-meta">
-                                  <span>{bird.group}</span>
+                              </span>
+                              <span className="species-option-meta">
+                                <span>{bird.order || bird.family || '—'}</span>
                                   {bird.protection && <small>{bird.protection}</small>}
                                 </span>
                               </button>
@@ -1572,7 +2229,7 @@ export default function RecordModal({
                             <div className="species-online" aria-live="polite">
                               <div className="species-online-head">
                                 <Globe size={13} aria-hidden="true" />
-                                <span>从网络获取 · iNaturalist（本地图鉴未收录）</span>
+                                <span>从网络获取 · iNaturalist</span>
                               </div>
                               {onlineQuery === speciesQueryTrimmed &&
                               onlineStatus === 'done' ? (
@@ -1608,7 +2265,7 @@ export default function RecordModal({
                                   </div>
                                 ) : (
                                   <div className="species-online-empty">
-                                    网络也没有找到匹配的鸟类物种；可以换个名称，或手动新建。
+                                    没有找到匹配的鸟类；可换个名称或手动新建。
                                   </div>
                                 )
                               ) : onlineQuery === speciesQueryTrimmed &&
@@ -1628,13 +2285,13 @@ export default function RecordModal({
                               ) : (
                                 <div className="species-online-loading" role="status">
                                   <LoaderCircle size={14} className="spin" aria-hidden="true" />
-                                  正在从 iNaturalist 查询鸟类资料…
+                                  正在查询鸟类资料…
                                 </div>
                               )}
                               {onlineDetailLoading ? (
                                 <div className="species-online-loading" role="status">
                                   <LoaderCircle size={14} className="spin" aria-hidden="true" />
-                                  正在获取鸟种详细资料并填入表单…
+                                  正在获取详情…
                                 </div>
                               ) : null}
                               {onlineDetailError ? (
@@ -1654,7 +2311,7 @@ export default function RecordModal({
                                 </div>
                               ) : null}
                               <p className="species-online-foot">
-                                只查询鸟纲物种；资料来自 iNaturalist / IUCN Red List，保存前请核对。
+                                来源 iNaturalist / IUCN Red List，保存前请核对。
                               </p>
                             </div>
                           ) : null}
@@ -1664,7 +2321,7 @@ export default function RecordModal({
                             onClick={() => enterCustomMode(speciesQuery)}
                           >
                             <Plus size={15} aria-hidden="true" />
-                            没有找到？手动新建鸟种“{speciesQuery.trim() || '新朋友'}”
+                            没有找到？手动新建鸟种“{speciesQuery.trim() || '新鸟种'}”
                           </button>
                         </div>
                       )}
@@ -1675,7 +2332,7 @@ export default function RecordModal({
                       </p>
                     ) : (
                       <p className="form-hint">
-                        输入关键词搜索 {allSpecies.length} 种已收录的鸟类，按 Enter 选择第一项。
+                        搜索 {allSpecies.length} 种鸟类，Enter 选择第一项。
                       </p>
                     )}
                   </div>
@@ -1688,7 +2345,9 @@ export default function RecordModal({
                           {selectedSpecies.englishName} · <em>{selectedSpecies.latinName}</em>
                         </span>
                       </div>
-                      <small>{selectedSpecies.group}</small>
+                        <small>
+                          {selectedSpecies.order} · {selectedSpecies.family}
+                        </small>
                     </div>
                   )}
                 </div>
@@ -1697,7 +2356,7 @@ export default function RecordModal({
                   <div className="custom-species-head">
                     <div>
                       <strong>新建鸟种档案</strong>
-                      <span>它会和图鉴中的其他鸟种一起被收录</span>
+                      <span>保存后加入图鉴</span>
                     </div>
                     <button
                       type="button"
@@ -1744,7 +2403,7 @@ export default function RecordModal({
                           target="_blank"
                           rel="noreferrer noopener"
                         >
-                          来源：iNaturalist 物种页
+                          iNaturalist 物种页
                           <ExternalLink size={11} aria-hidden="true" />
                         </a>
                         {onlineInfo.provenance.wikipediaUrl ? (
@@ -1776,17 +2435,9 @@ export default function RecordModal({
                       </p>
                       <p className="online-provenance-warning">
                         <AlertCircle size={13} aria-hidden="true" />
-                        居留型、保护级别、体长与栖息地未被该来源完整提供，已保留为“待核实”/
-                        “—”，请核对后补全；分类与 IUCN 等级来自 iNaturalist / IUCN Red List。
-                        保存后会写入图鉴，并随照片一并同步到网页端。
+                        居留型、保护级别、体长与栖息地来源未提供，已标为“待核实”/
+                        “—”，请核对；保存后写入图鉴并随照片同步。
                       </p>
-                      {onlineInfo.provenance.notes && onlineInfo.provenance.notes.length > 0 ? (
-                        <ul className="online-provenance-notes">
-                          {onlineInfo.provenance.notes.map((note, index) => (
-                            <li key={index}>{note}</li>
-                          ))}
-                        </ul>
-                      ) : null}
                     </div>
                   ) : null}
                   <div className="form-grid form-grid--three">
@@ -1825,22 +2476,6 @@ export default function RecordModal({
                         onChange={(event) => setCustom((prev) => ({ ...prev, englishName: event.target.value }))}
                         placeholder="例如：White-throated Kingfisher"
                       />
-                    </div>
-                    <div className="form-field">
-                      <label htmlFor="custom-group">生态类群</label>
-                      <select
-                        id="custom-group"
-                        value={custom.group}
-                        onChange={(event) =>
-                          setCustom((prev) => ({ ...prev, group: event.target.value as BirdGroup }))
-                        }
-                      >
-                        {BIRD_GROUPS.map((group) => (
-                          <option key={group} value={group}>
-                            {group}
-                          </option>
-                        ))}
-                      </select>
                     </div>
                     <div className="form-field">
                       <label htmlFor="custom-residency">居留型</label>
@@ -1976,7 +2611,6 @@ export default function RecordModal({
                 <span className="record-step">04</span>
                 <div>
                   <h3 id="form-location-title">拍摄地点</h3>
-                  <p>拍摄地点会出现在图鉴与飞羽地图中</p>
                 </div>
               </div>
 
@@ -1985,33 +2619,29 @@ export default function RecordModal({
                   <label htmlFor="record-province">
                     省份 / 地区 <em>*</em>
                   </label>
-                  <input
+                  <ComboSelect
                     id="record-province"
-                    type="text"
-                    list="province-list"
                     value={province}
-                    onChange={(event) => {
-                      setProvince(event.target.value);
+                    onChange={(next) => {
+                      setProvince(next);
                       clearError('province');
                     }}
-                    className={errors.province ? 'is-invalid' : ''}
+                    options={provinceComboOptions}
+                    open={provinceOpen}
+                    onOpenChange={(next) => {
+                      setProvinceOpen(next);
+                      if (next) setProvinceQuery('');
+                    }}
+                    query={provinceQuery}
+                    onQueryChange={setProvinceQuery}
+                    invalid={Boolean(errors.province)}
                     placeholder="例如：浙江"
-                    autoComplete="off"
+                    listLabel="省份列表"
+                    toggleLabel="省份列表"
+                    emptyText="没有匹配的省份"
+                    footer={<span>行政区划 · 阿里云 DataV（{provinceSourceLabel}）</span>}
                   />
                   {errors.province && <p className="form-error">{errors.province}</p>}
-                  {provinceSource ? (
-                    <p className="geo-province-source">
-                      <Globe size={12} aria-hidden="true" />
-                      省份列表来自阿里云 DataV ·{' '}
-                      {provinceSource === 'online'
-                        ? '联网'
-                        : provinceSource === 'cache'
-                          ? '缓存'
-                          : provinceSource === 'bundled'
-                            ? '本地备用数据'
-                            : '本地数据'}
-                    </p>
-                  ) : null}
                 </div>
                 <div className={`form-field${errors.city ? ' has-error' : ''}`}>
                   <label htmlFor="record-city">
@@ -2020,7 +2650,6 @@ export default function RecordModal({
                   <input
                     id="record-city"
                     type="text"
-                    list="city-list"
                     value={city}
                     onChange={(event) => {
                       setCity(event.target.value);
@@ -2038,7 +2667,6 @@ export default function RecordModal({
                   <input
                     id="record-site"
                     type="text"
-                    list="place-tag-list"
                     value={site}
                     onChange={(event) => {
                       setSite(event.target.value);
@@ -2121,7 +2749,7 @@ export default function RecordModal({
                 {gpsFromExif && (
                   <p className="form-hint form-hint--full">
                     <Crosshair size={13} aria-hidden="true" />
-                    经纬度与海拔来自照片的 EXIF GPS 信息，如有偏差可手动修改。
+                    坐标来自照片 EXIF，可手动修改。
                   </p>
                 )}
               </div>
@@ -2131,7 +2759,7 @@ export default function RecordModal({
                   {cityLoading && cityOptionsForCurrent.length === 0 ? (
                     <div className="geo-city-panel geo-city-panel--loading" role="status">
                       <LoaderCircle size={14} className="spin" aria-hidden="true" />
-                      正在获取 {cityProvinceLabel || province.trim()} 的城市列表…
+                      正在获取 {cityProvinceLabel || province.trim()} 的城市…
                     </div>
                   ) : null}
                   {cityOptionsForCurrent.length > 0 ? (
@@ -2139,23 +2767,20 @@ export default function RecordModal({
                       <div className="geo-panel-head">
                         <span className="geo-panel-title">
                           <MapPin size={13} aria-hidden="true" />
-                          城市快捷选择
+                          城市
                           <em>
-                            {citySource === 'online'
-                              ? '已从网络获取'
-                              : citySource === 'cache'
-                                ? '已从缓存获取'
-                                : citySource === 'bundled'
-                                  ? '已从本地备用数据获取'
-                                  : '已使用本地行政区划'}{' '}
-                            {cityProvinceLabel || province.trim()} ·{' '}
-                            {cityOptionsForCurrent.length} 个城市
+                            {cityProvinceLabel || province.trim()} · {cityOptionsForCurrent.length}{' '}
+                            个城市
                           </em>
                         </span>
                         <span className="geo-panel-source">
-                          {citySource === 'online' || citySource === 'cache'
-                            ? '来源：阿里云 DataV'
-                            : cityNotice || '离线备用数据'}
+                          {citySource === 'online'
+                            ? '阿里云 DataV · 联网'
+                            : citySource === 'cache'
+                              ? '阿里云 DataV · 缓存'
+                              : citySource === 'bundled'
+                                ? '本地备用数据'
+                                : '本地行政区划'}
                         </span>
                       </div>
                       {visibleCities.length > 0 ? (
@@ -2177,13 +2802,9 @@ export default function RecordModal({
                           })}
                         </div>
                       ) : (
-                        <p className="geo-panel-empty">
-                          没有匹配的候选城市，可直接输入城市名（右侧会继续校验）。
-                        </p>
+                        <p className="geo-panel-empty">没有匹配的城市，可直接输入。</p>
                       )}
-                      {cityNotice && (citySource === 'online' || citySource === 'cache') ? (
-                        <p className="geo-panel-note">{cityNotice}</p>
-                      ) : null}
+                      {cityNotice ? <p className="geo-panel-note">{cityNotice}</p> : null}
                     </div>
                   ) : null}
 
@@ -2192,17 +2813,15 @@ export default function RecordModal({
                       <div className="geo-panel-head">
                         <span className="geo-panel-title">
                           <MapPin size={13} aria-hidden="true" />
-                          该市常用地点 · {matchedCity?.name || localCity?.name || city.trim()}
+                          常用地点 · {matchedCity?.name || localCity?.name || city.trim()}
                           <em>（{cityTagPlaces.length}）</em>
                         </span>
-                        <span className="geo-panel-source">
-                          {siteTrimmed ? '按输入匹配相似地点' : '未填写地点时可从全部标签选择'}
-                        </span>
+                        {siteTrimmed ? (
+                          <span className="geo-panel-source">{visiblePlaceTags.length} 个匹配</span>
+                        ) : null}
                       </div>
                       {cityTagPlaces.length === 0 ? (
-                        <p className="geo-panel-empty">
-                          这个城市还没有地点标签；输入并保存详细地址后，会自动沉淀为该市的地点标签。
-                        </p>
+                        <p className="geo-panel-empty">保存地点后，这里会自动记住。</p>
                       ) : visiblePlaceTags.length > 0 ? (
                         <div className="place-tag-chips">
                           {visiblePlaceTags.map((place) => (
@@ -2229,27 +2848,20 @@ export default function RecordModal({
                           ))}
                         </div>
                       ) : (
-                        <p className="geo-panel-empty">
-                          没有匹配“{siteTrimmed}”的地点标签；保存后会新增为该市的地点标签。
-                        </p>
+                        <p className="geo-panel-empty">没有匹配的地点；保存后会新增。</p>
                       )}
-                      {siteTrimmed && visiblePlaceTags.length > 0 ? (
-                        <p className="geo-panel-note">
-                          共 {cityTagPlaces.length} 个标签，显示 {visiblePlaceTags.length} 个匹配；点击即可回填地点，坐标仅在为空或为参考值时填入。
-                        </p>
-                      ) : null}
                     </div>
                   ) : null}
 
                   {coordsAreAuto ? (
                     <p className="geo-coords-hint geo-coords-hint--auto" role="status">
                       <Crosshair size={13} aria-hidden="true" />
-                      已填入参考坐标（城市中心 / 地点标签，约）；可手动修改或清空，地图优先使用真实坐标，没有坐标时按城市中心显示。
+                      已填入参考坐标（约），可修改或清空。
                     </p>
                   ) : hasAnyCoords && cityRecognized ? (
                     <p className="geo-coords-hint">
                       <ShieldCheck size={13} aria-hidden="true" />
-                      选择城市只会填入参考坐标，不会覆盖已有 GPS / 手动坐标。
+                      不会覆盖已有 GPS / 手动坐标。
                     </p>
                   ) : null}
                 </div>
@@ -2269,36 +2881,9 @@ export default function RecordModal({
                     <ShieldCheck size={15} aria-hidden="true" />
                     敏感物种，公开时模糊坐标
                   </strong>
-                  <small>适合珍稀、营巢或越冬鸟种。开启后，照片详情中会显示“坐标已模糊”的提示。</small>
+                  <small>珍稀或敏感鸟种可开启，详情中会模糊坐标。</small>
                 </span>
               </label>
-              <datalist id="province-list">
-                {geoProvinces.map((item) => (
-                  <option key={item.name} value={item.name} label={item.fullName || undefined} />
-                ))}
-              </datalist>
-              <datalist id="city-list">
-                {cityOptionsForCurrent.map((item) => (
-                  <option
-                    key={item.adcode || item.name}
-                    value={item.name}
-                    label={item.fullName || undefined}
-                  />
-                ))}
-              </datalist>
-              <datalist id="place-tag-list">
-                {cityTagPlaces.map((place) => (
-                  <option
-                    key={placeKey(place)}
-                    value={place.site}
-                    label={
-                      typeof place.uses === 'number' && place.uses > 0
-                        ? `用过 ${place.uses} 次`
-                        : undefined
-                    }
-                  />
-                ))}
-              </datalist>
             </section>
 
             {/* 05 — EXIF */}
@@ -2312,12 +2897,7 @@ export default function RecordModal({
               >
                 <span className="record-step">05</span>
                 <div>
-                  <h3 id="form-exif-title">拍摄参数 <small>EXIF · 选填</small></h3>
-                  <p>
-                    {hasCoreExif
-                      ? '已自动填入或保留了拍摄参数，点击展开检查与修改'
-                      : '没有自动读取到？点击这里手动补充'}
-                  </p>
+                  <h3 id="form-exif-title">拍摄参数 <small>选填</small></h3>
                 </div>
                 <ChevronDown
                   size={19}
@@ -2328,31 +2908,25 @@ export default function RecordModal({
 
               {exifExpanded && (
                 <div className="exif-editor" id="record-exif-fields">
-                  <p className="exif-editor-hint">
-                    <Camera size={15} aria-hidden="true" />
-                    这些内容会显示在“拍摄参数”面板中，请按实际情况填写。
-                  </p>
                   <div className="form-grid">
-                    <div className="form-field">
-                      <label htmlFor="exif-camera">机身</label>
-                      <input
-                        id="exif-camera"
-                        type="text"
-                        value={exif.camera ?? ''}
-                        onChange={(event) => setExifField('camera', event.target.value)}
-                        placeholder="例如：Nikon Z8"
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label htmlFor="exif-lens">镜头</label>
-                      <input
-                        id="exif-lens"
-                        type="text"
-                        value={exif.lens ?? ''}
-                        onChange={(event) => setExifField('lens', event.target.value)}
-                        placeholder="例如：NIKKOR Z 600mm f/4 TC VR S"
-                      />
-                    </div>
+                    <GearField
+                      kind="camera"
+                      id="exif-camera"
+                      label="机身"
+                      value={exif.camera ?? ''}
+                      onChange={(next) => setExifField('camera', next)}
+                      placeholder="例如：Nikon Z8"
+                      cacheRef={gearCacheRef}
+                    />
+                    <GearField
+                      kind="lens"
+                      id="exif-lens"
+                      label="镜头"
+                      value={exif.lens ?? ''}
+                      onChange={(next) => setExifField('lens', next)}
+                      placeholder="例如：NIKKOR Z 600mm f/4 TC VR S"
+                      cacheRef={gearCacheRef}
+                    />
                     <div className="form-field">
                       <label htmlFor="exif-shutter">快门速度</label>
                       <input
@@ -2466,7 +3040,6 @@ export default function RecordModal({
                 <span className="record-step">06</span>
                 <div>
                   <h3 id="form-tags-title">标签 <small>选填</small></h3>
-                  <p>方便以后在图鉴里搜索它，用逗号或空格分隔</p>
                 </div>
               </div>
               <div className="form-field">
@@ -2494,8 +3067,8 @@ export default function RecordModal({
               <p>
                 <MapPin size={14} aria-hidden="true" />
                 {editing
-                  ? '保存后会立即更新网站上的公开内容。'
-                  : '发布后会立即出现在网站的飞羽图鉴与观测地图中。'}
+                  ? '保存后立即更新公开内容。'
+                  : '发布后公开展示。'}
               </p>
               <div className="record-submit-actions">
                 <button
@@ -2534,19 +3107,5 @@ export default function RecordModal({
         </div>
       </div>
     </ModalShell>
-  );
-}
-
-function FeatherGlyph() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none">
-      <path
-        d="M4.5 19C6 12.4 10.2 7.1 19.5 4.5C18.2 13.5 13.2 19.1 5.9 20.2L4.5 19Z"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path d="M7 18.8C10.1 14 13.8 10.3 17.8 7.4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
   );
 }

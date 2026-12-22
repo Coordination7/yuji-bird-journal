@@ -97,7 +97,7 @@ try {
     return img && img.complete && img.naturalWidth > 0;
   });
   assert.equal(await page.locator('button.header-add').count(), 0, 'public header must not expose the add-photo button');
-  assert.equal((await text(page, '.header-add')).replace(/\s+/g, ''), '翻开图鉴');
+  assert.equal((await text(page, '.header-add')).replace(/\s+/g, ''), '浏览图鉴');
   assert.equal(await page.locator('.hero-admin-btn').count(), 0);
   assert.equal(await page.locator('.record-modal').count(), 0);
   assert.ok((await text(page, '.footer-backup')).includes('管理员入口'));
@@ -106,8 +106,29 @@ try {
   assert.equal(await page.locator('.quick-link').count(), 3, 'homepage links out to three separate pages');
   const homeHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   assert.ok(homeHeight < 4200, `homepage should stay concise (${homeHeight}px)`);
-  const defaults = (await page.locator('.hero-stats .stat-num').allInnerTexts()).map((v) => v.trim());
-  assert.deepEqual(defaults, ['15', '17', '14', '06']);
+  assert.equal((await text(page, '#hero-title')).replace(/\s+/g, ' ').trim(), '记录我见过的鸟。', '首页默认标题用新版平实文案（保留暖色红点）');
+  assert.ok((await text(page, '.hero-kicker')).includes('私人观鸟图鉴'));
+  assert.equal((await text(page, '.hero-stats .stat-num')).trim(), '15', 'hero stat is the recorded species count');
+  assert.equal((await text(page, '.hero-stats .stat-label')).trim(), '已记录物种');
+  assert.ok(((await page.locator('.hero-stat-cities').textContent()) ?? '').includes('走过 14 座城市'), 'hero stat shows the cities walked');
+  assert.equal(await page.locator('.hero-stamp').count(), 1, 'warm hero stamp is restored');
+  assert.equal(await page.locator('.hero-note-card').count(), 1, 'warm EXIF note card is restored');
+  assert.equal(await page.locator('.hero-contours, .hero-sunwash').count(), 2, 'warm contour + sunwash layers are restored');
+  assert.equal(await page.locator('.hero-title-en').count(), 0, 'old English hero subtitle stays removed');
+  assert.equal(await page.locator('.marquee').count(), 1, 'marquee is on by default again');
+  assert.equal(await page.locator('.quick-link-icon').count(), 3, 'warm quick-link icon tiles are restored');
+  assert.equal(await page.locator('.scroll-progress').count(), 1, 'warm scroll progress line is restored');
+  assert.equal((await text(page, '.collection-count strong')).trim(), '15', 'overview band shows the recorded species count');
+  assert.equal((await text(page, '.collection-count span')).trim(), '已记录物种');
+  assert.ok(
+    ((await page.locator('.collection-cities').textContent()) ?? '').includes('走过 14 座城市'),
+    'overview band shows the cities walked',
+  );
+  assert.ok(!(await text(page, '.collection-card')).includes('/ 35'), 'overview band no longer shows a / total progress');
+  assert.ok(
+    !/下一次相遇|循着羽迹|Where feathers leave|先看见|把相遇，收进/.test(await page.locator('body').innerText()),
+    'old poetic slogans are removed from the homepage',
+  );
   assert.equal(await page.locator('.desktop-nav a').count(), 4);
   await log('homepage is concise, read-only for visitors, with links to separate pages');
 
@@ -123,10 +144,14 @@ try {
   assert.equal(await page.locator('.atlas-grid .species-card').count(), 35, 'atlas shows the full 35-species checklist');
   assert.equal(await page.locator('.atlas-grid .species-card.is-uncollected').count(), 20);
   assert.equal((await text(page, '.atlas-summary-num strong')).trim(), '15');
-  assert.equal(await page.locator('.atlas-progress').getAttribute('aria-valuemax'), '35');
+  assert.equal((await text(page, '.atlas-summary-num span')).trim(), '已记录物种');
+  assert.ok((await text(page, '.atlas-summary-cities')).includes('走过 14 座城市'));
+  assert.equal(await page.locator('.atlas-progress, [role="progressbar"]').count(), 0, 'atlas progress bar is gone');
+  assert.equal(await page.locator('.atlas-result-line').count(), 0, 'atlas no longer shows the extra 显示 N 种 line');
+  assert.equal((await text(page, '#atlas-title')).trim(), '飞羽图鉴.');
   assert.ok((await text(page, '.desktop-nav a.is-active')).includes('图鉴'));
 
-  await page.locator('.atlas-status .filter-chip').filter({ hasText: '待收集' }).click();
+  await page.locator('.atlas-status .filter-chip').filter({ hasText: '未记录' }).click();
   await page.waitForTimeout(250);
   assert.equal(await page.locator('.atlas-grid .species-card').count(), 20);
   assert.equal(await page.locator('.atlas-grid .species-card.is-uncollected').count(), 20);
@@ -137,14 +162,27 @@ try {
   assert.equal(await page.locator('.atlas-grid .species-card').count(), 1);
   await page.locator('.atlas-search input').fill('');
   await page.waitForTimeout(150);
-  await page.locator('.atlas-groups .filter-chip').filter({ hasText: '鸣禽' }).click();
+  assert.equal(
+    await page.locator('.atlas-groups .filter-chip').count(),
+    14,
+    '目筛选：全部目 + 13 个目',
+  );
+  assert.equal(await page.locator('.atlas-groups').getAttribute('aria-label'), '按目筛选');
+  assert.equal(
+    (await text(page, '.atlas-groups .filter-chip:nth-child(2)')).replace(/\s+/g, ''),
+    '雀形目14',
+    '目按物种数降序排列',
+  );
+  await page.locator('.atlas-groups .filter-chip').filter({ hasText: '雀形目' }).click();
   await page.waitForTimeout(250);
-  const songbirdCount = await page.locator('.atlas-grid .species-card').count();
-  assert.ok(songbirdCount > 0 && songbirdCount < 35);
-  assert.ok(!(await text(page, '.atlas-grid')).includes('普通翠鸟'), 'group filter should hide other groups');
-  await page.locator('.atlas-groups .filter-chip').filter({ hasText: '全部类群' }).click();
+  const passerineCount = await page.locator('.atlas-grid .species-card').count();
+  assert.equal(passerineCount, 14, '雀形目筛选应为 14 种');
+  assert.ok((await text(page, '.atlas-grid')).includes('雀形目'));
+  assert.ok(!(await text(page, '.atlas-grid')).includes('普通翠鸟'), '目筛选应隐藏其它目（普通翠鸟 属 佛法僧目）');
+  await page.locator('.atlas-groups .filter-chip').filter({ hasText: '全部目' }).click();
   await page.waitForTimeout(200);
-  await log('atlas: 35-species checklist, collected / uncollected / group filters and search work');
+  assert.equal(await page.locator('.atlas-grid .species-card').count(), 35, '全部目恢复完整图鉴');
+  await log('atlas: 35-species checklist, status / order filters and search work');
 
   // ---- 2. Species page and photo overlay -----------------------------------
   await page.locator('.atlas-grid .species-card').filter({ hasText: '普通翠鸟' }).click();
@@ -152,6 +190,11 @@ try {
   await page.waitForTimeout(650);
   assert.equal((await page.locator('h1').innerText()).trim(), '普通翠鸟');
   assert.equal(await page.locator('.gallery-photo-card').count(), 2);
+  assert.equal(await page.locator('.species-profile-badges .pill--group').count(), 0, '物种页不再有生态类群 pill');
+  assert.ok(
+    (await text(page, '.species-profile-badges')).replace(/\s+/g, ' ').includes('佛法僧目 · 翠鸟科'),
+    '物种页保留 目 · 科 taxonomy pill',
+  );
   const galleryHeading = (await text(page, '#species-gallery-title')).trim();
   assert.ok(galleryHeading.startsWith('普通翠鸟') && !galleryHeading.includes('照片'), 'gallery heading should be the bird name only');
   const overviewText = await text(page, '.species-gallery');
@@ -174,6 +217,11 @@ try {
   const firstHeading = (await page.locator('#detail-title').innerText()).replace(/\s+/g, ' ');
   assert.ok(firstHeading.includes('2026.12.16') && firstHeading.includes('08:42') && firstHeading.includes('西溪国家湿地公园'));
   assert.ok(!firstHeading.includes('冬日清晨的收获'), 'detail heading should be date and location, not a poetic title');
+  assert.equal(await page.locator('.detail-modal .detail-badges .pill--group').count(), 0, '照片详情不再有生态类群 pill');
+  assert.ok(
+    (await text(page, '.detail-modal .detail-badges')).replace(/\s+/g, ' ').includes('佛法僧目 · 翠鸟科'),
+    '照片详情保留 目 · 科 taxonomy pill',
+  );
   assert.ok((await text(page, '#detail-remarks-title')).includes('备注'));
   const firstRemark = await text(page, '#detail-note');
   assert.ok(firstRemark.includes('冬日清晨的收获。'), 'poetic text should live in the photo remark');
@@ -197,7 +245,7 @@ try {
   assert.equal(await page.locator('.species-profile-empty').count(), 1);
   assert.equal(await page.locator('.species-gallery-empty').count(), 1);
   assert.equal(await page.locator('.species-profile-actions .btn').count(), 0, 'visitors cannot add a photo');
-  assert.ok((await text(page, '.species-profile')).includes('尚未收录'));
+  assert.ok((await text(page, '.species-collected-badge.is-empty')).includes('未记录'));
   await shot(page, 'species-uncollected-public.png');
   await log('uncollected species keeps a public field-guide page with an empty slot');
 
@@ -220,8 +268,11 @@ try {
   await waitDetailClosed();
   assert.match(pathOf(page), /^\/species\/[\w-]+$/);
   await go(page, '/about');
-  assert.ok((await page.locator('h1').innerText()).includes('先看见'));
+  assert.ok((await page.locator('h1').innerText()).includes('关于羽迹'));
   assert.equal(await page.locator('#sightings, #species, #map').count(), 0);
+  assert.equal(await page.locator('.notes-quote').count(), 0, '结尾引言默认关闭');
+  assert.ok((await page.locator('main').innerText()).includes('羽迹记录我见过的鸟'));
+  assert.ok(!/先看见|按下快门|快门只负责/.test(await page.locator('main').innerText()), 'about defaults are plain and factual');
   await shot(page, 'about-public.png');
   await log('map and about are standalone pages; map record opens the species page overlay');
 
@@ -335,7 +386,7 @@ try {
   assert.ok(!newHeading.includes('普通翠鸟'), 'the detail heading is not the bird name or a poetic title');
   assert.ok((await text(page, '.detail-top-actions')).includes('图鉴照片'));
   assert.equal(await page.locator('.detail-note--empty').count(), 1, 'a record can exist with no remark');
-  assert.ok((await text(page, '.detail-note')).includes('没有填写备注'));
+  assert.ok((await text(page, '.detail-note')).includes('暂无备注'));
   await page.waitForFunction(() => {
     const img = document.querySelector('.detail-photo');
     return img && img.complete && img.naturalWidth > 0 && img.src.includes('/uploads/');
@@ -387,14 +438,27 @@ try {
 
   await visitor.locator('.detail-fav').click();
   assert.equal(await visitor.locator('.detail-fav').getAttribute('aria-pressed'), 'true');
+  await visitor.locator('.detail-actions button').filter({ hasText: '生成分享卡片' }).click();
+  await visitor.locator('.share-preview-panel').waitFor({ state: 'visible', timeout: 10000 });
+  await visitor.waitForFunction(
+    () => document.querySelector('.share-preview')?.getAttribute('data-state') === 'ready',
+    null,
+    { timeout: 30000 },
+  );
+  assert.ok(
+    ((await visitor.locator('.share-preview-image').getAttribute('src')) ?? '').startsWith('blob:'),
+    '生成分享卡先打开预览框（不再直接下载）',
+  );
   const [visitorCard] = await Promise.all([
     visitor.waitForEvent('download', { timeout: 20000 }),
-    visitor.locator('.detail-actions button').filter({ hasText: '生成分享卡片' }).click(),
+    visitor.locator('.share-preview-download').click(),
   ]);
   const visitorCardPath = join(downloads, 'visitor-share-card.png');
   await visitorCard.saveAs(visitorCardPath);
   assert.ok((await stat(visitorCardPath)).size > 50000);
   assert.ok(visitorCard.suggestedFilename().includes('018'));
+  await visitor.locator('.share-preview-close').click();
+  await visitor.locator('.share-preview-panel').waitFor({ state: 'detached', timeout: 10000 });
 
   const visitorDelete = await visitorContext.request.delete(`${BASE}api/admin/sightings/${encodeURIComponent(firstId)}`);
   assert.equal(visitorDelete.status(), 401);
@@ -461,8 +525,18 @@ try {
   await go(page, '/atlas');
   assert.equal(await page.locator('.atlas-grid .species-card').count(), 36, 'atlas adds the custom species');
   assert.equal((await text(page, '.atlas-summary-num strong')).trim(), '16');
-  assert.equal((await text(page, '.atlas-result-line')).includes('已收录 16 种'), true);
+  assert.equal(await page.locator('.atlas-result-line').count(), 0);
   assert.equal(await page.locator('.atlas-grid .species-card.is-uncollected').count(), 20);
+  assert.equal(await page.locator('.atlas-groups .filter-chip').count(), 15, '自定义物种（目/科为空）新增「未分类」目 chip');
+  assert.equal(
+    (await page.locator('.atlas-groups .filter-chip').filter({ hasText: '未分类' }).innerText()).replace(/\s+/g, ''),
+    '未分类1',
+  );
+  assert.equal(
+    (await page.locator('.atlas-grid .species-card').filter({ hasText: '未知测试鸟' }).locator('.species-group').innerText()).trim(),
+    '—',
+    '目/科均缺失时卡片徽标回退为 —',
+  );
   await shot(page, 'atlas-after-custom.png');
   await log('custom species creates a public field-guide page; atlas becomes 16 / 36 collected');
 
@@ -575,7 +649,7 @@ try {
   // ---- 13. Logout returns every page to the read-only visitor view ----------
   await page.locator('.site-footer').scrollIntoViewIfNeeded();
   await page.locator('.footer-admin-row .footer-admin-link').click();
-  await page.waitForFunction(() => document.querySelector('.header-add')?.textContent?.includes('翻开图鉴'), null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('.header-add')?.textContent?.includes('浏览图鉴'), null, { timeout: 10000 });
   assert.equal(await page.locator('button.header-add').count(), 0);
   assert.ok(await page.locator('.footer-login-btn').isVisible());
   await page.locator('#atlas-title').scrollIntoViewIfNeeded();

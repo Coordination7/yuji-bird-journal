@@ -103,7 +103,7 @@ export default function AdminLoginModal({
           <>
             <p className="admin-desc">
                你现在可以上传照片、编辑或删除站主照片，也可以备份与恢复整站内容。
-              访客只能浏览、收藏与生成分享卡片。
+              访客可浏览、收藏与分享。
             </p>
             <div className="admin-note admin-note--ok">
               <ShieldCheck size={17} aria-hidden="true" />
@@ -126,7 +126,7 @@ export default function AdminLoginModal({
         ) : (
           <form className="admin-form" onSubmit={handleSubmit} noValidate>
             <p className="admin-desc">
-              访客可以自由浏览、收藏与分享；上传照片、修改图鉴和删除内容仅对站主开放。
+              访客可浏览、收藏与分享；上传照片、修改图鉴和删除内容仅对站主开放。
               请输入管理员密码继续。
             </p>
             <div className="form-field">

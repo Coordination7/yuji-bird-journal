@@ -1,0 +1,432 @@
+/* Share-card preview — a warm editorial sheet layered above the photo detail.
+   Scoped, self-contained tokens: cream paper, ink, pine and a small terracotta
+   accent to match the approved field-journal art direction. */
+
+.share-preview {
+  --sp-paper: #f6f1e7;
+  --sp-paper-light: #fbf8f1;
+  --sp-paper-deep: #e9e2d5;
+  --sp-ink: #162922;
+  --sp-ink-soft: #4f6157;
+  --sp-muted: #777e73;
+  --sp-pine: #183a31;
+  --sp-pine-2: #214a3f;
+  --sp-accent: #bd5433;
+  --sp-accent-soft: #d76844;
+  --sp-line: rgba(22, 41, 34, 0.14);
+  --sp-line-strong: rgba(22, 41, 34, 0.26);
+
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: rgba(9, 22, 17, 0.7);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  overscroll-behavior: contain;
+  color: var(--sp-ink);
+  font-family: 'Manrope', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  animation: sharePreviewFade 0.18s ease both;
+}
+
+.share-preview *,
+.share-preview *::before,
+.share-preview *::after {
+  box-sizing: border-box;
+}
+
+.share-preview button {
+  font-family: inherit;
+}
+
+.share-preview-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 284px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'stage head'
+    'stage foot';
+  width: min(960px, 100%);
+  height: min(880px, calc(100dvh - 48px));
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  border: 1px solid rgba(22, 41, 34, 0.1);
+  border-radius: 18px;
+  outline: none;
+  background: var(--sp-paper);
+  box-shadow:
+    0 48px 120px -36px rgba(10, 18, 14, 0.72),
+    0 12px 36px -22px rgba(10, 18, 14, 0.5);
+  animation: sharePreviewPanelIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.share-preview-stage {
+  grid-area: stage;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(16px, 2.2vw, 28px);
+  overflow: hidden;
+  background: var(--sp-paper-deep);
+}
+
+.share-preview-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(78vh, 760px);
+  border-radius: 6px;
+  background: var(--sp-paper-light);
+  box-shadow: 0 24px 48px -30px rgba(22, 41, 34, 0.55);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.share-preview-head {
+  grid-area: head;
+  align-self: start;
+  padding: 34px 48px 0 28px;
+}
+
+.share-preview-kicker {
+  display: block;
+  margin-bottom: 14px;
+  color: var(--sp-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+}
+
+.share-preview-title {
+  margin: 0 0 8px;
+  color: var(--sp-ink);
+  font-family: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.28;
+}
+
+.share-preview-meta {
+  margin: 0;
+  color: var(--sp-muted);
+  font-family: 'DM Mono', Consolas, 'SFMono-Regular', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.share-preview-foot {
+  grid-area: foot;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 28px 26px;
+}
+
+.share-preview-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.share-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.share-preview-btn:focus-visible,
+.share-preview-x:focus-visible {
+  outline: 2px solid var(--sp-accent-soft);
+  outline-offset: 2px;
+}
+
+.share-preview-btn--primary {
+  border-color: var(--sp-pine);
+  background: var(--sp-pine);
+  color: var(--sp-paper-light);
+}
+
+.share-preview-btn--primary:hover:not(:disabled) {
+  border-color: var(--sp-pine-2);
+  background: var(--sp-pine-2);
+}
+
+.share-preview-btn--primary:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.share-preview-btn--ghost {
+  padding: 0 20px;
+  border-color: var(--sp-line-strong);
+  background: transparent;
+  color: var(--sp-ink);
+}
+
+.share-preview-btn--ghost:hover {
+  border-color: var(--sp-ink);
+  background: rgba(22, 41, 34, 0.04);
+}
+
+.share-preview-actions .share-preview-download {
+  flex: 1 1 auto;
+}
+
+.share-preview-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 16px;
+  margin: 0;
+  color: var(--sp-accent);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.share-preview-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--sp-line);
+  border-radius: 50%;
+  background: var(--sp-paper-light);
+  color: var(--sp-ink);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.share-preview-x:hover {
+  border-color: var(--sp-pine);
+  background: var(--sp-pine);
+  color: var(--sp-paper-light);
+}
+
+/* ---- Loading ------------------------------------------------------------- */
+
+.share-preview-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  color: var(--sp-muted);
+}
+
+.share-preview-skeleton {
+  width: min(100%, 380px);
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #e1d9c9 20%, #f6f1e7 40%, #e1d9c9 60%);
+  background-size: 200% 100%;
+  box-shadow: 0 24px 48px -32px rgba(22, 41, 34, 0.4);
+  animation: sharePreviewShimmer 1.5s ease-in-out infinite;
+}
+
+.share-preview-loading-text {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+/* ---- Error --------------------------------------------------------------- */
+
+.share-preview-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  padding: 24px;
+  color: var(--sp-ink);
+  text-align: center;
+}
+
+.share-preview-error-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  place-items: center;
+  border: 1px solid var(--sp-line);
+  border-radius: 50%;
+  color: var(--sp-pine);
+}
+
+.share-preview-error-title {
+  margin: 0;
+  font-family: 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC', serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.share-preview-error-text {
+  margin: 0 0 10px;
+  color: var(--sp-ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.share-preview-retry {
+  margin-top: 2px;
+  padding: 0 22px;
+}
+
+/* ---- Motion --------------------------------------------------------------- */
+
+@keyframes sharePreviewFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sharePreviewPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sharePreviewShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- Mobile: single column, title → image → actions ----------------------- */
+
+@media (max-width: 760px) {
+  .share-preview {
+    padding: 10px;
+  }
+
+  .share-preview-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'head'
+      'stage'
+      'foot';
+    width: min(540px, 100%);
+    height: auto;
+    max-height: calc(100dvh - 20px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 16px;
+  }
+
+  .share-preview-x {
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .share-preview-head {
+    padding: 20px 48px 14px 20px;
+  }
+
+  .share-preview-kicker {
+    margin-bottom: 8px;
+    font-size: 10.5px;
+  }
+
+  .share-preview-title {
+    margin-bottom: 5px;
+    font-size: 23px;
+  }
+
+  .share-preview-meta {
+    font-size: 10.5px;
+  }
+
+  .share-preview-stage {
+    padding: 14px;
+    overflow: visible;
+  }
+
+  .share-preview-image {
+    max-width: 100%;
+    max-height: min(54vh, 620px);
+    margin: 0 auto;
+    border-radius: 5px;
+  }
+
+  .share-preview-skeleton {
+    width: min(100%, 300px);
+  }
+
+  .share-preview-foot {
+    gap: 8px;
+    padding: 14px 20px 18px;
+  }
+
+  .share-preview-close {
+    padding: 0 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-preview,
+  .share-preview-panel {
+    animation: none;
+  }
+
+  .share-preview-skeleton {
+    animation: none;
+  }
+
+  .share-preview-btn,
+  .share-preview-x {
+    transition: none;
+  }
+}

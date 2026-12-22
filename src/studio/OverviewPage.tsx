@@ -3,7 +3,6 @@ import {
   AlertCircle,
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   CloudUpload,
   ExternalLink,
   Feather,
@@ -107,11 +106,7 @@ export default function OverviewPage({
     <div className="studio-page studio-page--overview">
       <header className="studio-page-intro">
         <div className="studio-page-intro-text">
-          <span className="st-eyebrow">OVERVIEW · 工作台概览</span>
-          <h2>把每一次相遇，整理成一本图鉴</h2>
-          <p>
-            在这里管理照片、物种词条、页面布局与顺序；编辑只保存在本机，点击「一键同步到网页」后才会发布到 GitHub Pages。
-          </p>
+          <h2>工作台概览</h2>
         </div>
         <div className="studio-page-intro-actions">
           <button type="button" className="st-btn st-btn--outline" onClick={() => void onRefreshState()}>
@@ -130,7 +125,7 @@ export default function OverviewPage({
           <AlertCircle size={18} aria-hidden="true" />
           <div className="st-callout-body">
             <strong>有未保存的修改</strong>
-            <span>这些更改目前只停留在当前工作台；保存后才会写入本地内容，并进入下一次同步。</span>
+            <span>更改尚未保存；保存后写入本地内容。</span>
           </div>
           <button
             type="button"
@@ -166,7 +161,7 @@ export default function OverviewPage({
             <span className="ov-stat-label">物种词条</span>
             <strong className="ov-stat-value">{view.species.length}</strong>
             <span className="ov-stat-sub">
-              已收录 {view.collected.length} · 待收集 {view.species.length - view.collected.length}
+              有照片 {view.collected.length} 种 · 暂无照片 {view.species.length - view.collected.length} 种
               {deletedSpeciesCount > 0 ? ` · 已删除 ${deletedSpeciesCount}` : ''}
             </span>
           </div>
@@ -178,9 +173,7 @@ export default function OverviewPage({
           <div>
             <span className="ov-stat-label">首页轮播</span>
             <strong className="ov-stat-value">{heroIsCustom ? `${validSlides.length} 张` : '自动回退'}</strong>
-            <span className="ov-stat-sub">
-              {heroIsCustom ? '首张即为首页主图' : '尚未自定义轮播顺序'}
-            </span>
+            <span className="ov-stat-sub">{heroIsCustom ? '首张即主图' : '尚未设置轮播'}</span>
           </div>
         </article>
         <article className="ov-stat">
@@ -207,7 +200,7 @@ export default function OverviewPage({
           <section className="st-card ov-hero-card">
             <header className="st-card-head">
               <div>
-                <span className="st-card-kicker">HOME HERO</span>
+            <span className="st-card-kicker">首页主图</span>
                 <h3>当前首页主图</h3>
               </div>
               <button
@@ -226,7 +219,7 @@ export default function OverviewPage({
                   <span className="ov-hero-no">No.{hero.catalogNo}</span>
                 </div>
                 <div className="ov-hero-info">
-                  <span className="st-eyebrow">CURRENT COVER</span>
+              <span className="st-eyebrow">当前主图</span>
                   <h4>{heroSpecies?.name ?? '未知鸟种'}</h4>
                   <p className="ov-hero-latin">{heroSpecies?.latinName ?? ''}</p>
                   <p className="ov-hero-meta">
@@ -244,17 +237,12 @@ export default function OverviewPage({
                     )}
                     {hero.isSample ? <Badge tone="neutral">内置示例</Badge> : <Badge tone="neutral">上传照片</Badge>}
                   </div>
-                  <p className="ov-hero-note">
-                    {heroIsCustom
-                      ? '轮播第一张即主图；在「图片与顺序 → 首页轮播」中调整顺序或移除。'
-                      : '还没有设置轮播顺序，当前回退到现有主图或默认示例。可以在「图片与顺序 → 首页轮播」中添加照片。'}
-                  </p>
                 </div>
               </div>
             ) : (
               <div className="ov-hero-empty">
                 <ImageIcon size={22} aria-hidden="true" />
-                <p>还没有可展示的照片。添加第一张照片后，它会成为首页主图候选。</p>
+              <p>还没有可展示的照片。添加照片后会自动成为首页主图候选。</p>
               </div>
             )}
             {home.title || home.subtitle ? (
@@ -274,7 +262,7 @@ export default function OverviewPage({
           <section className="st-card">
             <header className="st-card-head">
               <div>
-                <span className="st-card-kicker">SHORTCUTS</span>
+            <span className="st-card-kicker">快捷入口</span>
                 <h3>快捷入口</h3>
               </div>
             </header>
@@ -285,7 +273,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>照片管理</strong>
-                  <em>新增、编辑、删除与排序</em>
+                  <em>新增、编辑与排序</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -295,7 +283,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>物种词条</strong>
-                  <em>编辑 {view.species.length} 个物种档案与简介</em>
+                  <em>{view.species.length} 个词条</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -305,7 +293,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>页面布局</strong>
-                  <em>开关内容块、改写四页文案</em>
+                  <em>内容块与文案</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -319,7 +307,7 @@ export default function OverviewPage({
                 </span>
                 <span className="ov-quick-text">
                   <strong>图片与顺序</strong>
-                  <em>轮播、最近收录、封面与排序</em>
+                  <em>轮播 · 排序 · 封面</em>
                 </span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
@@ -331,7 +319,7 @@ export default function OverviewPage({
           <section className="st-card ov-github-card">
             <header className="st-card-head">
               <div>
-                <span className="st-card-kicker">PUBLISH</span>
+            <span className="st-card-kicker">发布</span>
                 <h3>GitHub 与发布</h3>
               </div>
               <Badge tone={github.connected ? 'pine' : 'muted'} dot>
@@ -357,7 +345,7 @@ export default function OverviewPage({
                 <span>{github.pagesUrl.replace(/^https?:\/\//, '')}</span>
               </a>
             ) : (
-              <p className="ov-muted-line">连接 GitHub 后会显示 Pages 地址与仓库信息。</p>
+              <p className="ov-muted-line">连接后显示 Pages 地址。</p>
             )}
             <div className="ov-sync-state">
               <div className="ov-sync-head">
@@ -407,7 +395,7 @@ export default function OverviewPage({
           <section className="st-card">
             <header className="st-card-head">
               <div>
-                <span className="st-card-kicker">LOCAL CONTENT</span>
+            <span className="st-card-kicker">本地内容</span>
                 <h3>本地内容概况</h3>
               </div>
             </header>
@@ -462,18 +450,8 @@ export default function OverviewPage({
             </dl>
             <p className="ov-local-note">
               <Feather size={13} aria-hidden="true" />
-              本地优先：所有修改先写入本机数据；只有同步后，GitHub Pages 上的公开网站才会更新。
+              修改先保存在本机，同步后更新公开网站。
             </p>
-          </section>
-
-          <section className="st-card ov-tip-card">
-            <span className="ov-tip-icon" aria-hidden="true">
-              <CheckCircle2 size={17} />
-            </span>
-            <div>
-              <strong>推荐工作流</strong>
-              <p>先保存更改 → 在「同步发布」确认 GitHub 连接 → 一键同步 → 约 1–2 分钟后 GitHub Actions 自动重建 Pages。</p>
-            </div>
           </section>
         </aside>
       </div>

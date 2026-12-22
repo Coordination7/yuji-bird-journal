@@ -228,7 +228,7 @@ try {
   check('public after: deleted photo deep link shows no detail modal', (await pub.locator('.detail-modal').count()) === 0 && (await pub.locator('.gallery-photo-card').count()) === 1, `modal=${await pub.locator('.detail-modal').count()}`);
   await openPublic('/atlas', '.species-card');
   const kfCard = pub.locator('a.species-card[href="/species/common-kingfisher"]');
-  check('public after: atlas card counts 1 photo', (await kfCard.getAttribute('aria-label'))?.includes('已收录 1 张照片'), await kfCard.getAttribute('aria-label'));
+  check('public after: atlas card counts 1 photo', (await kfCard.getAttribute('aria-label'))?.includes('已记录 1 张照片'), await kfCard.getAttribute('aria-label'));
 
   // Show deleted + restore.
   await go(page, 'photos', '照片');
@@ -271,7 +271,7 @@ try {
   );
   await openPublic('/atlas', '.species-card');
   check('public before: atlas has 35 species', (await pub.locator('.species-card').count()) === 35, String(await pub.locator('.species-card').count()));
-  check('public before: long-tailed-tit card collected 1 photo', (await pub.locator('a.species-card[href="/species/long-tailed-tit"]').getAttribute('aria-label'))?.includes('已收录 1 张照片'));
+  check('public before: long-tailed-tit card collected 1 photo', (await pub.locator('a.species-card[href="/species/long-tailed-tit"]').getAttribute('aria-label'))?.includes('已记录 1 张照片'));
   await openPublic('/species/long-tailed-tit', '.gallery-photo-card');
   check('public before: long-tailed-tit page has 1 photo', (await pub.locator('.gallery-photo-card').count()) === 1 && (await pub.locator('.species-profile-name').innerText()).includes('银喉长尾山雀'));
   await openPublic('/', '.hero-photo img');
@@ -356,11 +356,12 @@ try {
   // Public site after deletion.
   await openPublic('/atlas', '.species-card');
   const atlasAfter = await pub.locator('.atlas-summary-num').innerText();
-  check('public after: atlas total -1 (34 species)', (await pub.locator('.species-card').count()) === 34 && atlasAfter.replace(/\s+/g, ' ').includes('/ 34 种已收录'), `${await pub.locator('.species-card').count()} :: ${atlasAfter}`);
+  const atlasAfterCities = await pub.locator('.atlas-summary-cities').innerText();
+  check('public after: atlas total -1 (34 species) & recorded count 14 (no progress /35)', (await pub.locator('.species-card').count()) === 34 && atlasAfter.replace(/\s+/g, ' ').includes('14 已记录物种') && atlasAfterCities.includes('走过 13 座城市'), `${await pub.locator('.species-card').count()} :: ${atlasAfter.replace(/\s+/g, ' ')} :: ${atlasAfterCities}`);
   check('public after: long-tailed-tit card gone from atlas', (await pub.locator('a.species-card[href="/species/long-tailed-tit"]').count()) === 0);
   check('public after: first atlas card is common-kingfisher (order preserved)', (await pub.locator('.species-card').first().getAttribute('href')) === '/species/common-kingfisher');
   await openPublic('/species/long-tailed-tit', '.not-found-page');
-  check('public after: species page returns NotFound', (await pub.locator('.not-found-page').count()) === 1 && (await pub.locator('.not-found-page').innerText()).includes('这一页，暂时没有飞羽的踪迹'));
+  check('public after: species page returns NotFound (plain 404 copy, old 飞羽 slogan gone)', (await pub.locator('.not-found-page').count()) === 1 && (await pub.locator('.not-found-page').innerText()).includes('页面未找到') && !(await pub.locator('.not-found-page').innerText()).includes('飞羽的踪迹'));
   await openPublic('/species/long-tailed-tit?photo=sighting-014', '.not-found-page');
   check('public after: deep link returns NotFound too', (await pub.locator('.not-found-page').count()) === 1 && (await pub.locator('.detail-modal').count()) === 0);
   await openPublic('/', '.hero-photo img');
@@ -379,7 +380,7 @@ try {
   check('deleted editor shows 已删除 hint + 恢复词条 button', (await page.locator('.species-deleted-panel').count()) === 1 && deletedPanel.includes('已删除') && deletedPanel.includes('词条「银喉长尾山雀」已从站点删除') && deletedPanel.includes('1 张示例照片') && (await page.getByRole('button', { name: '恢复词条', exact: true }).count()) === 1, deletedPanel.slice(0, 420));
   check('deleted editor has no 删除词条 button & offers 去恢复照片', (await page.locator('.species-delete-btn').count()) === 0 && (await page.getByRole('button', { name: '去恢复照片', exact: true }).count()) === 1);
   await page.getByRole('button', { name: '恢复词条', exact: true }).click();
-  await waitToast(page, '已恢复为待收集并保存到本地');
+  await waitToast(page, '已恢复为暂无照片并保存到本地');
   await waitSaved(page);
   await page.waitForTimeout(600);
   st = await getState();
@@ -391,12 +392,12 @@ try {
   check('restore: photo/hero/covers/recent refs stay cleaned', JSON.stringify(cs.photoOrder) === JSON.stringify(['sighting-017', 'sighting-004']) && JSON.stringify(cs.heroSlides) === '[]' && JSON.stringify(cs.speciesCovers) === JSON.stringify({ 'common-kingfisher': 'sighting-004' }) && JSON.stringify(cs.recentSpecies) === JSON.stringify(['common-kingfisher']));
   editorText = await page.locator('.species-editor').innerText();
   const restoredBadges = await page.locator('.species-editor-badges').innerText();
-  check('restored editor shows normal entry as 待收集', (await page.locator('.species-deleted-panel').count()) === 0 && editorText.includes('银喉长尾山雀') && restoredBadges.includes('待收集') && !restoredBadges.includes('已删除'), restoredBadges.replace(/\n/g, ' | '));
+  check('restored editor shows normal entry as 暂无照片', (await page.locator('.species-deleted-panel').count()) === 0 && editorText.includes('银喉长尾山雀') && restoredBadges.includes('暂无照片') && !restoredBadges.includes('已删除'), restoredBadges.replace(/\n/g, ' | '));
   check('restored species is back in the visible list (35)', (await page.locator('.species-list-item:not(.species-list-item--deleted)').count()) === 35);
 
   await openPublic('/atlas', '.species-card');
   check('public restore: atlas back to 35 species', (await pub.locator('.species-card').count()) === 35);
-  check('public restore: long-tailed-tit card is back as 待收集', (await pub.locator('a.species-card[href="/species/long-tailed-tit"]').getAttribute('aria-label'))?.includes('待收集鸟种 银喉长尾山雀'));
+  check('public restore: long-tailed-tit card is back as 未记录', (await pub.locator('a.species-card[href="/species/long-tailed-tit"]').getAttribute('aria-label'))?.includes('未记录鸟种 银喉长尾山雀'));
   await openPublic('/species/long-tailed-tit');
   check('public restore: species page loads again, 0 photos', (await pub.locator('.not-found-page').count()) === 0 && (await pub.locator('.species-profile-name').innerText()).includes('银喉长尾山雀') && (await pub.locator('.gallery-photo-card').count()) === 0, `${await pub.locator('.not-found-page').count()} / ${await pub.locator('.gallery-photo-card').count()}`);
 
@@ -427,7 +428,6 @@ try {
     name: '自动化删除测试鸟',
     englishName: 'Delete Test Bird',
     latinName: 'Avis testus',
-    group: '鸣禽',
     order: '—',
     family: '—',
     residency: '留鸟',
@@ -525,7 +525,7 @@ try {
   check('409 handled: error toast includes backend message', (await page.locator('.studio-toast', { hasText: '删除自定义词条失败' }).first().innerText()).includes('仍有照片记录'));
   check('409 handled: remote photo already deleted, custom species still exists', st.content.sightings.length === 0 && st.content.species.length === 1 && st.content.species[0].id === customId);
   check('409 handled: state refreshed (uploads removed, draft clean)', uploadFiles().length === 0 && (await page.locator('.studio-save-state.is-dirty').count()) === 0);
-  check('409 handled: custom editor still selected & now 待收集', (await page.locator('.species-editor').innerText()).includes('自动化删除测试鸟') && (await page.locator('.species-editor').innerText()).includes('待收集'));
+  check('409 handled: custom editor still selected & now 暂无照片', (await page.locator('.species-editor').innerText()).includes('自动化删除测试鸟') && (await page.locator('.species-editor').innerText()).includes('暂无照片'));
   check('409: DELETE sighting called once, species called once', sightingDeleteRequests === 1 && speciesDeleteRequests === 1);
 
   // Retry: no photos left → real DELETE species → cleanup + save.

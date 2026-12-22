@@ -170,6 +170,7 @@ try {
   check('online cities include 云南·大理 and 海南·儋州', ynCities.cities?.some((c) => c.name === '大理') && hnCities.cities?.some((c) => c.name === '儋州'), JSON.stringify({ yn: ynCities.cities?.map((c) => c.name), hn: hnCities.cities?.map((c) => c.name) }));
   const expectedDetail = (await api('/api/species/online/detail?taxonId=204519')).body;
   check('expected 白胸翡翠 detail is available (taxon 204519)', expectedDetail.ok === true && expectedDetail.bird?.name === '白胸翡翠' && expectedDetail.bird?.latinName === 'Halcyon smyrnensis' && expectedDetail.bird?.iucn === 'LC', JSON.stringify(expectedDetail).slice(0, 200));
+  check('online detail no longer exposes 生态类群/group; order & family remain', !('group' in expectedDetail.bird) && Boolean(expectedDetail.bird.order) && Boolean(expectedDetail.bird.family), JSON.stringify({ order: expectedDetail.bird.order, family: expectedDetail.bird.family, keys: Object.keys(expectedDetail.bird) }));
 
   /* ====================================================================== */
   section('1. Province → city chips, auto reference coordinates, empty place hint, local species & first save');
@@ -177,10 +178,59 @@ try {
   const openMark = requestLog.length;
   await page.waitForTimeout(700);
   check('modal mount fetches online provinces + place memory', reqCount(0, '/api/geo/provinces') === 1 && reqCount(0, '/api/studio/places') === 1, `prov=${reqCount(0, '/api/geo/provinces')} places=${reqCount(0, '/api/studio/places')}`);
-  check('province datalist has 34 online options incl. 浙江', (await page.locator('#province-list option').count()) === 34 && (await page.locator('#province-list option').evaluateAll((els) => els.map((e) => e.getAttribute('value')))).includes('浙江'));
-  const provinceHint = await page.locator('.geo-province-source').innerText();
-  check('province source hint shows Aliyun DataV source (联网/缓存)', provinceHint.includes('阿里云 DataV') && /联网|缓存|本地/.test(provinceHint), provinceHint);
-  check('#record-city / #record-site carry the new datalist attributes', (await page.locator('#record-city').getAttribute('list')) === 'city-list' && (await page.locator('#record-site').getAttribute('list')) === 'place-tag-list');
+  check('province control is a custom combobox (no native list/datalist)', (await page.locator('#record-province').getAttribute('role')) === 'combobox' && (await page.locator('#record-province').getAttribute('list')) === null && (await page.locator('#province-list').count()) === 0 && (await page.locator('#city-list').count()) === 0 && (await page.locator('#place-tag-list').count()) === 0);
+  check('#record-city / #record-site keep free typing without native datalists', (await page.locator('#record-city').getAttribute('list')) === null && (await page.locator('#record-site').getAttribute('list')) === null);
+
+  await page.locator('#record-province').click();
+  await page.locator('#record-province-listbox').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForTimeout(250);
+  const provincePanel = await page.evaluate(() => {
+    const panel = document.querySelector('#record-province-listbox');
+    const rect = panel.getBoundingClientRect();
+    const options = [...panel.querySelectorAll('.scroll-combo-option')];
+    const style = getComputedStyle(panel);
+    const overlay = document.querySelector('.overlay');
+    return {
+      count: options.length,
+      labels: options.map((o) => o.querySelector('.scroll-combo-option-label')?.textContent || ''),
+      scrollHeight: panel.scrollHeight,
+      clientHeight: panel.clientHeight,
+      overflowY: style.overflowY,
+      maxHeight: style.maxHeight,
+      position: style.position,
+      zIndex: Number(style.zIndex),
+      overlayZ: overlay ? Number(getComputedStyle(overlay).zIndex) : 0,
+      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      footer: panel.querySelector('.scroll-combo-footer')?.textContent || '',
+    };
+  });
+  check('province custom dropdown opens with all 34 online options', provincePanel.count === 34 && ['浙江', '新疆', '澳门'].every((n) => provincePanel.labels.includes(n)), JSON.stringify({ n: provincePanel.count, labels: provincePanel.labels.slice(0, 4) }));
+  check('province dropdown is scrollable (max-height ≤ 300, overflow-y auto, long content)', provincePanel.overflowY === 'auto' && provincePanel.scrollHeight > provincePanel.clientHeight + 200 && parseFloat(provincePanel.maxHeight) <= 300 && provincePanel.clientHeight >= 200, JSON.stringify({ h: provincePanel.clientHeight, sh: provincePanel.scrollHeight, mh: provincePanel.maxHeight, o: provincePanel.overflowY }));
+  check('province dropdown escapes the modal clip (fixed portal, within viewport, z-index above overlay)', provincePanel.position === 'fixed' && provincePanel.zIndex > provincePanel.overlayZ && provincePanel.rect.top >= 0 && provincePanel.rect.bottom <= provincePanel.vh && provincePanel.rect.left >= 0 && provincePanel.rect.right <= provincePanel.vw, JSON.stringify({ pos: provincePanel.position, z: provincePanel.zIndex, overlayZ: provincePanel.overlayZ, rect: provincePanel.rect, vh: provincePanel.vh }));
+  check('province dropdown footer credits Aliyun DataV', provincePanel.footer.includes('阿里云 DataV'));
+  await page.locator('#record-province-listbox').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(250);
+  const lastProvince = page.locator('#record-province-listbox .scroll-combo-option').last();
+  const lastProvinceText = (await lastProvince.innerText()).replace(/\s+/g, ' ');
+  const lastProvinceBox = await lastProvince.boundingBox();
+  check('after scrolling, 澳门 (last province) is visible and inside the viewport', lastProvinceText.includes('澳门') && Boolean(lastProvinceBox) && lastProvinceBox.y + lastProvinceBox.height <= provincePanel.vh, `${lastProvinceText} ${JSON.stringify(lastProvinceBox)}`);
+  await lastProvince.click();
+  await page.waitForTimeout(300);
+  check('clicking 澳门 selects the short province name & closes the panel', (await page.locator('#record-province').inputValue()) === '澳门' && (await page.locator('#record-province-listbox').count()) === 0);
+
+  // Esc closes only the dropdown; clicking outside also closes it.
+  await page.locator('#record-province').click();
+  await page.locator('#record-province-listbox').waitFor({ state: 'visible', timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('Escape closes the province dropdown without closing the record modal', (await page.locator('#record-province-listbox').count()) === 0 && (await page.locator('.record-modal').count()) === 1);
+  await page.locator('#record-province').click();
+  await page.locator('#record-province-listbox').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('#record-city').click();
+  await page.waitForTimeout(200);
+  check('clicking outside closes the province dropdown', (await page.locator('#record-province-listbox').count()) === 0);
 
   await uploadNoGps();
   const initialLat = await page.locator('#record-lat').inputValue();
@@ -189,12 +239,15 @@ try {
 
   const geoMark = requestLog.length;
   await page.locator('#record-province').fill('浙江');
+  await page.waitForTimeout(250);
+  check('typing filters the province options to 浙江', (await page.locator('#record-province-listbox .scroll-combo-option').count()) === 1 && (await page.locator('#record-province-listbox .scroll-combo-option').innerText()).includes('浙江'));
+  await page.locator('#record-province-listbox .scroll-combo-option').first().click();
+  await page.waitForTimeout(200);
   await waitCityPanel();
   const cityPanelText = (await page.locator('.geo-city-panel').innerText()).replace(/\s+/g, ' ');
-  check('city panel shows online/cache source + 浙江省 · 11 个城市', /(已从网络获取|已从缓存获取)/.test(cityPanelText) && cityPanelText.includes('浙江省') && cityPanelText.includes('11 个城市'), cityPanelText);
-  check('city panel credits Aliyun DataV', cityPanelText.includes('阿里云 DataV') || cityPanelText.includes('已使用本地行政区划'));
+  check('city panel shows online/cache source + 浙江省 · 11 个城市', /阿里云 DataV · (联网|缓存)/.test(cityPanelText) && cityPanelText.includes('浙江省') && cityPanelText.includes('11 个城市'), cityPanelText);
+  check('city panel credits Aliyun DataV', cityPanelText.includes('阿里云 DataV'));
   check('cities API actually called for 浙江', reqCount(geoMark, '/api/geo/cities') >= 1, JSON.stringify(reqSince(geoMark, '/api/geo/cities')));
-  check('city datalist is populated with all 11 candidates', (await page.locator('#city-list option').count()) === 11);
   const allCityChips = await page.locator('.geo-city-chip').allTextContents();
   check('empty city shows all 11 chips incl. 杭州/宁波/丽水', allCityChips.length === 11 && ['杭州', '宁波', '丽水'].every((name) => allCityChips.includes(name)), allCityChips.join(','));
 
@@ -233,7 +286,7 @@ try {
   await page.waitForTimeout(150);
   await clickCity('丽水');
   const lishuiTagText = (await page.locator('.place-tag-panel').innerText()).replace(/\s+/g, ' ');
-  check('city with no place tags shows the gentle empty hint', lishuiTagText.includes('输入并保存详细地址后，会自动沉淀为该市的地点标签'), lishuiTagText);
+  check('city with no place tags shows the gentle empty hint', lishuiTagText.includes('保存地点后，这里会自动记住。'), lishuiTagText);
   await page.locator('#record-city').fill('');
   await page.waitForTimeout(150);
   await clickCity('杭州');
@@ -241,9 +294,31 @@ try {
   check('杭州 shows sample-record place tags from placeSuggestions (props merge)', hangzhouTagsAtStart.length === 3 && hangzhouTagsAtStart.some((t) => t.includes('西溪国家湿地公园')), hangzhouTagsAtStart.join(' | '));
 
   // Local species: no online suggest request at all.
+  // Long species lists scroll inside the dropdown (last option stays clickable).
+  await page.locator('#record-species').fill('a');
+  await page.locator('.species-options').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForTimeout(300);
+  const speciesScroll = await page.evaluate(() => {
+    const panel = document.querySelector('.species-options');
+    return { n: panel.querySelectorAll('.species-option').length, sh: panel.scrollHeight, ch: panel.clientHeight, oy: getComputedStyle(panel).overflowY };
+  });
+  check('species dropdown is scrollable for long local lists (max-height + overflow-y)', speciesScroll.n >= 10 && speciesScroll.sh > speciesScroll.ch + 100 && speciesScroll.oy === 'auto', JSON.stringify(speciesScroll));
+  await page.locator('.species-options').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(200);
+  const lastLocalOption = page.locator('.species-options .species-option').last();
+  const lastLocalBox = await lastLocalOption.boundingBox();
+  check('last species option can be scrolled into view', Boolean(lastLocalBox) && lastLocalBox.y + lastLocalBox.height <= 1000, JSON.stringify(lastLocalBox));
+  await lastLocalOption.click();
+  await page.waitForTimeout(200);
   const localMark = requestLog.length;
-  await clickFirstLocalSpecies('普通翠鸟');
+  await page.locator('#record-species').fill('普通翠鸟');
+  const localOption = page.locator('.species-option').filter({ hasText: '普通翠鸟' }).first();
+  await localOption.waitFor({ state: 'visible', timeout: 10000 });
+  const localOptionText = await localOption.innerText();
+  await localOption.click();
   await page.waitForTimeout(900);
+  const localPreviewText = await page.locator('.selected-species-preview').innerText();
+  check('local species option & selected preview use 目/科 taxonomy (no 生态类群 / group words)', localOptionText.includes('佛法僧目') && localPreviewText.includes('佛法僧目') && localPreviewText.includes('翠鸟科') && !/鸣禽|涉禽|游禽|猛禽|攀禽|陆禽|生态类群/.test(localOptionText + localPreviewText), JSON.stringify({ option: localOptionText.replace(/\n/g, ' | '), preview: localPreviewText.replace(/\n/g, ' | ') }));
   check('local species match never calls online suggest & no online block appears', reqCount(localMark, '/api/species/online/suggest') === 0, JSON.stringify(reqSince(localMark, '/api/species/online/suggest')));
   await page.locator('#record-site').fill('云栖竹径测试点');
   await page.waitForTimeout(200);
@@ -302,8 +377,8 @@ try {
   const hzTagText = (await page.locator('.place-tag-panel').innerText()).replace(/\s+/g, ' ');
   check('site empty → all 杭州 tags shown (samples + records + server seeds = 6)', tagChips.length === 6 && tagChips.some((t) => t.includes('西溪国家湿地公园')) && tagChips.some((t) => t.includes('西湖·苏堤春晓')) && tagChips.some((t) => t.includes('钱塘江畔观鸟点')) && tagChips.some((t) => t.includes('云栖竹径测试点')) && tagChips.some((t) => t.includes('杭州植物园')) && tagChips.some((t) => t.includes('西湖 · 茅家埠')), tagChips.join(' | '));
   check('other cities tags are excluded from 杭州 list', !tagChips.some((t) => t.includes('东钱湖湿地') || t.includes('紫金山测试点')), tagChips.join(' | '));
-  check('place tag header reports count for 杭州', hzTagText.includes('该市常用地点 · 杭州') && hzTagText.includes('（6）'), hzTagText.slice(0, 120));
-  check('place-tag datalist mirrors current city tags', (await page.locator('#place-tag-list option').count()) === 6);
+  check('place tag header reports count for 杭州', hzTagText.includes('常用地点 · 杭州') && hzTagText.includes('（6）'), hzTagText.slice(0, 120));
+  check('native place-tag datalist is gone (inline chips only)', (await page.locator('#place-tag-list').count()) === 0 && (await page.locator('.place-tag-chip').count()) === 6);
 
   await page.locator('#record-site').fill('苏堤');
   await page.waitForTimeout(180);
@@ -320,7 +395,7 @@ try {
   await page.locator('#record-site').fill('不存在的地点zzz');
   await page.waitForTimeout(180);
   const noMatchText = (await page.locator('.place-tag-panel').innerText()).replace(/\s+/g, ' ');
-  check('unknown site → no chips + “保存后会新增…” hint', (await page.locator('.place-tag-chip').count()) === 0 && noMatchText.includes('没有匹配') && noMatchText.includes('保存后会新增为该市的地点标签'), noMatchText);
+  check('unknown site → no chips + “保存后会新增…” hint', (await page.locator('.place-tag-chip').count()) === 0 && noMatchText.includes('没有匹配') && noMatchText.includes('保存后会新增'), noMatchText);
   await page.locator('#record-site').fill('');
   await page.waitForTimeout(180);
   check('clearing site restores all 6 tags', (await page.locator('.place-tag-chip').count()) === 6);
@@ -423,7 +498,7 @@ try {
   await page.locator('.species-online').waitFor({ state: 'visible', timeout: 5000 });
   check('original .species-option-empty copy is kept for a local miss', (await page.locator('.species-option-empty').innerText()).includes('图鉴中还没有找到'));
   await page.locator('.species-online-loading').waitFor({ state: 'visible', timeout: 2500 });
-  check('online block shows loading text while debouncing/querying iNaturalist', (await page.locator('.species-online-loading').innerText()).includes('正在从 iNaturalist 查询'));
+  check('online block shows loading text while debouncing/querying iNaturalist', (await page.locator('.species-online-loading').innerText()).includes('正在查询鸟类资料'));
   await page.locator('.species-option-online').first().waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForTimeout(200);
   const onlineBlockText = (await page.locator('.species-online').innerText()).replace(/\s+/g, ' ');
@@ -447,7 +522,7 @@ try {
   await page.route('**/api/species/online/detail*', detailHandler);
   const detailMark = requestLog.length;
   await page.locator('.species-option-online').first().click();
-  await page.locator('.species-online-loading').filter({ hasText: '正在获取鸟种详细资料' }).waitFor({ state: 'visible', timeout: 3000 });
+  await page.locator('.species-online-loading').filter({ hasText: '正在获取详情' }).waitFor({ state: 'visible', timeout: 3000 });
   check('detail loading state is inline + candidates are disabled (prevents duplicate requests)', (await page.locator('.species-option-online:disabled').count()) >= 1 && detailRouteCalls === 1, `disabled=${await page.locator('.species-option-online:disabled').count()} calls=${detailRouteCalls}`);
   await page.locator('.species-online-error').waitFor({ state: 'visible', timeout: 10000 });
   const detailErrorText = await page.locator('.species-online-error').innerText();
@@ -463,7 +538,6 @@ try {
     ['custom-name', expectedBird.name],
     ['custom-english', expectedBird.englishName],
     ['custom-latin', expectedBird.latinName],
-    ['custom-group', expectedBird.group],
     ['custom-order', expectedBird.order],
     ['custom-family', expectedBird.family],
     ['custom-residency', expectedBird.residency],
@@ -481,11 +555,13 @@ try {
     if (value !== expected) allFieldsOk = false;
   }
   check('all custom fields auto-filled exactly from /api/species/online/detail', allFieldsOk, JSON.stringify(fieldValues));
+  check('online custom form has no #custom-group / 生态类群; 目/科 editable fields remain', (await page.locator('#custom-group').count()) === 0 && !(await page.locator('.custom-species-panel').innerText()).includes('生态类群') && (await page.locator('#custom-order').inputValue()) === expectedBird.order && (await page.locator('#custom-family').inputValue()) === expectedBird.family, JSON.stringify({ customGroup: await page.locator('#custom-group').count() }));
+  check('online custom panel uses plain copy: no 飞羽朋友 / 新朋友 / 先放进一张照片 / 等待照片', !/飞羽朋友|新朋友|先放进一张照片|把照片拖到这里|等待照片，自动读取参数|发布后，所有访客都能看到|把照片与参数将公开展示/.test(await page.locator('.record-modal').innerText()));
   check('endemic checkbox matches the API (false) & all 9 IUCN options exist', (await page.locator('#custom-endemic').isChecked()) === Boolean(expectedBird.endemic) && (await page.locator('#custom-iucn option').count()) === 9, `endemic=${await page.locator('#custom-endemic').isChecked()}`);
   const provenanceText = (await page.locator('.online-species-provenance').innerText()).replace(/\s+/g, ' ');
   const provenanceHrefs = await page.locator('.online-species-provenance a').evaluateAll((links) => links.map((a) => ({ href: a.href, target: a.target })));
   check('provenance block identifies iNaturalist source, IUCN code and unverified fields', provenanceText.includes('iNaturalist') && provenanceText.includes('IUCN：LC') && provenanceText.includes('无危') && provenanceText.includes('待核实') && provenanceText.includes('请核对') && provenanceText.includes('同步'), provenanceText.slice(0, 360));
-  check('provenance has an iNaturalist source link (new tab) & notes', provenanceHrefs.some((l) => l.href.includes('inaturalist.org/taxa/204519') && l.target === '_blank') && (await page.locator('.online-provenance-notes li').count()) >= 1, JSON.stringify(provenanceHrefs));
+  check('provenance has an iNaturalist source link (new tab) & concise accuracy warning', provenanceHrefs.some((l) => l.href.includes('inaturalist.org/taxa/204519') && l.target === '_blank') && (await page.locator('.online-provenance-warning').innerText()).includes('请核对') && (await page.locator('.online-provenance-notes').count()) === 0, JSON.stringify(provenanceHrefs));
   check('requery + back-to-picker actions are present', (await page.locator('.online-requery-btn').isVisible()) && (await page.locator('.custom-species-head .text-btn').isVisible()));
 
   // Requery: leave custom, reopen picker with the same query, call suggest again, pick again.
@@ -506,7 +582,7 @@ try {
   content = await getContent();
   const newSpecies = content.species.find((s) => s.name === expectedBird.name && s.latinName === expectedBird.latinName);
   const recOnline = content.sightings.find((r) => r.location.site === '白胸翡翠测试湿地');
-  check('saved online species entry contains all fetched fields (order/family/group/iucn/description)', Boolean(newSpecies) && newSpecies.id.startsWith('custom-') && newSpecies.englishName === expectedBird.englishName && newSpecies.group === expectedBird.group && newSpecies.order === expectedBird.order && newSpecies.family === expectedBird.family && newSpecies.residency === expectedBird.residency && newSpecies.iucn === expectedBird.iucn && newSpecies.length === expectedBird.length && newSpecies.habitat === expectedBird.habitat && newSpecies.description === expectedBird.description && newSpecies.endemic === Boolean(expectedBird.endemic) && !newSpecies.protection, JSON.stringify(newSpecies));
+  check('saved online species entry contains all fetched fields (order/family/iucn/description) and NO group field', Boolean(newSpecies) && newSpecies.id.startsWith('custom-') && newSpecies.englishName === expectedBird.englishName && !('group' in newSpecies) && newSpecies.order === expectedBird.order && newSpecies.family === expectedBird.family && newSpecies.residency === expectedBird.residency && newSpecies.iucn === expectedBird.iucn && newSpecies.length === expectedBird.length && newSpecies.habitat === expectedBird.habitat && newSpecies.description === expectedBird.description && newSpecies.endemic === Boolean(expectedBird.endemic) && !newSpecies.protection, JSON.stringify(newSpecies));
   check('saved sighting points at the new species + 杭州 auto coords + photo', Boolean(recOnline) && recOnline.speciesId === newSpecies?.id && recOnline.location.province === '浙江' && recOnline.location.city === '杭州' && recOnline.location.site === '白胸翡翠测试湿地' && recOnline.location.latitude === 30.28746 && recOnline.location.longitude === 120.15358 && Boolean(recOnline.image?.large), JSON.stringify(recOnline?.location));
   check('saving the online species also called POST /api/studio/places', reqCount(onlineSubmitMark, '/api/studio/places', 'POST') >= 1);
   check('content totals reflect the new species/record', content.species.length === 1 && content.sightings.length === 3, `species=${content.species.length} sightings=${content.sightings.length}`);
@@ -539,12 +615,19 @@ try {
   await openAddModal();
   await uploadNoGps();
   await page.waitForTimeout(900);
-  check('province fetch failure falls back to bundled PROVINCES (34 options, no source hint)', (await page.locator('#province-list option').count()) === 34 && (await page.locator('.geo-province-source').count()) === 0, `options=${await page.locator('#province-list option').count()}`);
+  await page.locator('#record-province').click();
+  await page.locator('#record-province-listbox').waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForTimeout(250);
+  const fallbackProvinceOptions = await page.locator('#record-province-listbox .scroll-combo-option').count();
+  const fallbackProvinceFooter = await page.locator('#record-province-listbox .scroll-combo-footer').innerText();
+  check('province fetch failure still opens the custom dropdown with 34 bundled provinces (本地)', fallbackProvinceOptions === 34 && fallbackProvinceFooter.includes('阿里云 DataV（本地）'), `options=${fallbackProvinceOptions} footer=${fallbackProvinceFooter}`);
   const fallbackGeoMark = requestLog.length;
   await page.locator('#record-province').fill('浙江');
+  await page.waitForTimeout(220);
+  await page.keyboard.press('Escape');
   await waitCityPanel();
   const fallbackCityText = (await page.locator('.geo-city-panel').innerText()).replace(/\s+/g, ' ');
-  check('city fetch failure falls back to provinceCities(): 本地行政区划 · 浙江省 · 11 个城市', fallbackCityText.includes('已使用本地行政区划') && fallbackCityText.includes('浙江省') && fallbackCityText.includes('11 个城市') && fallbackCityText.includes('联网获取失败'), fallbackCityText);
+  check('city fetch failure falls back to provinceCities(): 本地行政区划 · 浙江省 · 11 个城市', fallbackCityText.includes('本地行政区划') && fallbackCityText.includes('浙江省') && fallbackCityText.includes('11 个城市') && fallbackCityText.includes('联网获取失败'), fallbackCityText);
   check('fallback city chips are usable (11, includes 杭州)', (await page.locator('.geo-city-chip').count()) === 11 && (await page.locator('.geo-city-chip').allTextContents()).includes('杭州'));
   check('both failed geo endpoints were actually attempted', reqCount(fallbackGeoMark, '/api/geo/cities') >= 1 || reqCount(0, '/api/geo/cities') >= 1);
   await clickCity('杭州');
@@ -557,10 +640,11 @@ try {
   await page.locator('.species-online-error .species-online-retry').click();
   await page.locator('.species-online-empty').waitFor({ state: 'visible', timeout: 10000 });
   const suggestEmptyText = (await page.locator('.species-online-empty').innerText()).replace(/\s+/g, ' ');
-  check('retry with no candidates shows the online-empty state (2 calls)', suggestMockCalls === 2 && suggestEmptyText.includes('网络也没有找到匹配的鸟类物种') && (await page.locator('.species-option-custom').isVisible()), `calls=${suggestMockCalls} text=${suggestEmptyText}`);
+  check('retry with no candidates shows the online-empty state (2 calls)', suggestMockCalls === 2 && suggestEmptyText.includes('没有找到匹配的鸟类') && (await page.locator('.species-option-custom').isVisible()), `calls=${suggestMockCalls} text=${suggestEmptyText}`);
   await page.locator('.species-option-custom').click();
   await page.locator('.custom-species-panel').waitFor({ state: 'visible', timeout: 10000 });
   check('manual custom flow still opens after online empty (name prefilled, no provenance)', (await page.locator('#custom-name').inputValue()) === '未知测试鸟' && (await page.locator('.online-species-provenance').count()) === 0);
+  check('manual custom form also has no 生态类群 / #custom-group (目/科 remain editable)', (await page.locator('#custom-group').count()) === 0 && !(await page.locator('.custom-species-panel').innerText()).includes('生态类群') && (await page.locator('#custom-order').count()) === 1 && (await page.locator('#custom-family').count()) === 1);
   await page.locator('#custom-english').fill('Test Unknown Bird');
   await page.locator('#custom-latin').fill('Avis incognita');
   await page.locator('#custom-order').fill('雀形目');
@@ -575,7 +659,7 @@ try {
   content = await getContent();
   const manualSpecies = content.species.find((s) => s.name === '未知测试鸟');
   const recManual = content.sightings.find((r) => r.location.site === '手动新建测试点');
-  check('manual custom species saves order/family/endemic + extended IUCN DD', Boolean(manualSpecies) && manualSpecies.order === '雀形目' && manualSpecies.family === '测试科' && manualSpecies.endemic === true && manualSpecies.iucn === 'DD' && manualSpecies.length === '18 cm' && manualSpecies.habitat === '测试湿地与林缘', JSON.stringify(manualSpecies));
+  check('manual custom species saves order/family/endemic + extended IUCN DD, without group', Boolean(manualSpecies) && !('group' in manualSpecies) && manualSpecies.order === '雀形目' && manualSpecies.family === '测试科' && manualSpecies.endemic === true && manualSpecies.iucn === 'DD' && manualSpecies.length === '18 cm' && manualSpecies.habitat === '测试湿地与林缘', JSON.stringify(manualSpecies));
   check('manual custom sighting links correctly with fallback auto coords', Boolean(recManual) && recManual.speciesId === manualSpecies?.id && recManual.location.latitude === 30.28746 && recManual.location.longitude === 120.15358, JSON.stringify(recManual?.location));
   await page.unroute('**/api/geo/provinces*', geoProvinceFail);
   await page.unroute('**/api/geo/cities*', geoCitiesFail);
