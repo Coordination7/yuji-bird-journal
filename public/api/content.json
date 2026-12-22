@@ -397,6 +397,170 @@
       },
       "isSample": false,
       "createdAt": 1797904666635
+    },
+    {
+      "id": "rec-33dac9b2-60a9-47a8-960a-817c7358a567",
+      "catalogNo": "029",
+      "speciesId": "custom-mxyxzu6x-dmvb",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-08-20T08:31",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z6 III",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600 mm",
+        "aperture": "f/8",
+        "shutter": "1/1250 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "手动 (M)",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 1000,
+        "pixelWidth": 1467,
+        "pixelHeight": 2200,
+        "fileSize": 104862
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-33dac9b2-60a9-47a8-960a-817c7358a567-ebd6b5c05e-thumb.webp",
+        "large": "uploads/rec-33dac9b2-60a9-47a8-960a-817c7358a567-ebd6b5c05e-full.webp",
+        "width": 1467,
+        "height": 2200
+      },
+      "isSample": false,
+      "createdAt": 1797958376606
+    },
+    {
+      "id": "rec-a1df3c03-b974-4b7f-858f-9085bb2d5870",
+      "catalogNo": "030",
+      "speciesId": "custom-mxyxzu6x-dmvb",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-08-19T11:38",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z6 III",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600 mm",
+        "aperture": "f/8",
+        "shutter": "1/640 s",
+        "exposureCompensation": "+0.3 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 400,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 110672
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-a1df3c03-b974-4b7f-858f-9085bb2d5870-93727afbbd-thumb.webp",
+        "large": "uploads/rec-a1df3c03-b974-4b7f-858f-9085bb2d5870-93727afbbd-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797958408282
+    },
+    {
+      "id": "rec-bf41876a-b68d-4ff5-b44e-716a9a8bbad9",
+      "catalogNo": "031",
+      "speciesId": "custom-mxyy1po6-vj93",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-07-12T18:39",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z6_3",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600 mm",
+        "aperture": "f/6.3",
+        "shutter": "1/640 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "sRGB",
+        "software": "Adobe Photoshop Lightroom Classic 14.1.1 (Windows)",
+        "iso": 1100,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 304622
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-bf41876a-b68d-4ff5-b44e-716a9a8bbad9-3fcc442457-thumb.webp",
+        "large": "uploads/rec-bf41876a-b68d-4ff5-b44e-716a9a8bbad9-3fcc442457-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797958464058
+    },
+    {
+      "id": "rec-60eec7d1-3026-463d-a455-8ac3f467da72",
+      "catalogNo": "032",
+      "speciesId": "eurasian-tree-sparrow",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-09-28T17:31",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z8",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600 mm",
+        "aperture": "f/6.3",
+        "shutter": "1/640 s",
+        "exposureCompensation": "0.0 EV",
+        "exposureProgram": "光圈优先",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "自动 (AWB)",
+        "colorSpace": "未校准",
+        "software": "NX Studio 1.9 W",
+        "iso": 2000,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 131618
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-60eec7d1-3026-463d-a455-8ac3f467da72-89fe26ac50-thumb.webp",
+        "large": "uploads/rec-60eec7d1-3026-463d-a455-8ac3f467da72-89fe26ac50-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797958510409
     }
   ],
   "species": [
@@ -527,6 +691,36 @@
       "length": "—",
       "habitat": "—",
       "description": "凤头百灵（学名： Galerida cristata）为百灵科凤头百灵属的鸟类，俗名凤头阿鹨儿。分布于印度、前苏联、阿富汗、蒙古、伊朗以及中国大陆的东北、河北、河南、山东、山西、陕西、内蒙古、甘肃、宁夏、青海、新疆、四川、西藏、江苏等地，主要生活于沙漠边缘、半荒漠或绿洲附近以及也见在农田和燎荒地活动。该物种的模式产地在奥地利维也纳。"
+    },
+    {
+      "id": "custom-mxyxzu6x-dmvb",
+      "name": "家燕",
+      "englishName": "Barn Swallow",
+      "latinName": "Hirundo rustica",
+      "order": "雀形目",
+      "family": "燕科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "家燕（Hirundo rustica），是燕科燕屬的一种鸟类，分布于世界各大洲。家燕有着黑蓝色的羽毛和长而分叉的尾巴，是一种很容易辨识雀形目鸟类。它会在人类的屋檐下衔泥筑巢，而又因以许多害虫为食而常在文学作品和民谣中以益鸟的形象出现。"
+    },
+    {
+      "id": "custom-mxyy1po6-vj93",
+      "name": "三道眉草鹀",
+      "englishName": "Meadow Bunting",
+      "latinName": "Emberiza cioides",
+      "order": "雀形目",
+      "family": "鹀科",
+      "residency": "待核实",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "草鵐，學名 Emberiza cioides，又名三道眉草鵐、大白眉、三道眉、犁雀兒、山帶子、山麻雀、韓鵐、小栗鵐。"
     }
   ],
   "settings": {
@@ -585,9 +779,143 @@
       "rec-a43ce05c-e64c-4610-bdd5-b5bede90316b",
       "rec-7de7a7cd-b176-4b41-99e1-29a59275f71e",
       "rec-435ab43e-6475-47bc-a1c6-ef4315da21c4",
-      "rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983"
+      "rec-4ca3644c-a7ec-4f88-83fa-8ce0b5063983",
+      "rec-a1df3c03-b974-4b7f-858f-9085bb2d5870"
     ],
     "recentSpecies": [],
-    "speciesCovers": {}
+    "speciesCovers": {},
+    "pages": {
+      "home": {
+        "blocks": [
+          {
+            "id": "hero",
+            "enabled": true
+          },
+          {
+            "id": "marquee",
+            "enabled": true
+          },
+          {
+            "id": "overview",
+            "enabled": true,
+            "eyebrow": "",
+            "title": "记录概览",
+            "description": ""
+          },
+          {
+            "id": "recent",
+            "enabled": true,
+            "title": "最近记录",
+            "count": 4
+          },
+          {
+            "id": "quickLinks",
+            "enabled": true,
+            "items": [
+              {
+                "to": "/atlas",
+                "title": "飞羽图鉴",
+                "text": ""
+              },
+              {
+                "to": "/map",
+                "title": "观测足迹",
+                "text": ""
+              },
+              {
+                "to": "/about",
+                "title": "关于羽迹",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "atlas": {
+        "blocks": [
+          {
+            "id": "header",
+            "enabled": true,
+            "title": "飞羽图鉴",
+            "description": ""
+          },
+          {
+            "id": "controls",
+            "enabled": true
+          },
+          {
+            "id": "grid",
+            "enabled": true
+          }
+        ]
+      },
+      "species": {
+        "blocks": [
+          {
+            "id": "profile",
+            "enabled": true
+          },
+          {
+            "id": "gallery",
+            "enabled": true
+          }
+        ]
+      },
+      "about": {
+        "blocks": [
+          {
+            "id": "story",
+            "enabled": true,
+            "eyebrow": "",
+            "title": "关于羽迹",
+            "lead": "一本个人观鸟图鉴，记录我在野外见到的鸟。",
+            "paragraphs": [
+              "羽迹记录我见过的鸟：照片、鸟种、时间、地点，以及相机留下的拍摄参数。记录从 2025 年春天开始，多数是清晨在公园、水边和林缘的步行。",
+              "看到什么就记什么，不给鸟排名，也不追求拍全。对珍稀、营巢或越冬的鸟种，公开记录只保留到大致区域；照片保留原始参数，不做美化或删改。"
+            ]
+          },
+          {
+            "id": "principles",
+            "enabled": true,
+            "items": [
+              {
+                "number": "01",
+                "icon": "eye",
+                "title": "保持距离",
+                "text": "用长焦代替靠近，不为了画面惊飞正在休息的鸟。"
+              },
+              {
+                "number": "02",
+                "icon": "shield",
+                "title": "谨慎公开位置",
+                "text": "对珍稀、营巢或越冬的鸟种，公开记录只保留到县域范围。"
+              },
+              {
+                "number": "03",
+                "icon": "camera",
+                "title": "保留原始参数",
+                "text": "照片保留真实的机身、镜头与曝光信息，不做美化或删改。"
+              }
+            ]
+          },
+          {
+            "id": "gear",
+            "enabled": true,
+            "label": "随身器材",
+            "items": [
+              "Nikon Z8",
+              "NIKKOR Z 600mm f/4 TC VR S",
+              "NIKKOR Z 400mm f/4.5 VR S"
+            ]
+          },
+          {
+            "id": "quote",
+            "enabled": false,
+            "text": "观察，记录，不打扰。",
+            "cite": "— 羽迹"
+          }
+        ]
+      }
+    }
   }
 }
