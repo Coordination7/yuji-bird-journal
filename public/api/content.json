@@ -356,6 +356,47 @@
       },
       "isSample": false,
       "createdAt": 1797872337583
+    },
+    {
+      "id": "rec-67aea5be-7f6f-449f-96d5-4cd94f9a05f5",
+      "catalogNo": "028",
+      "speciesId": "custom-mxy20nb0-y40x",
+      "title": "观鸟图鉴 · 榆神工业区",
+      "note": "",
+      "date": "2026-12-18T12:01",
+      "location": {
+        "province": "陕西",
+        "city": "榆林",
+        "site": "榆神工业区",
+        "latitude": 38.29016,
+        "longitude": 109.74119
+      },
+      "exif": {
+        "camera": "Nikon Z8",
+        "lens": "NIKKOR Z 180-600mm f/5.6-6.3 VR",
+        "focalLength": "600mm",
+        "aperture": "f/8",
+        "shutter": "1/1250s",
+        "exposureCompensation": "+2.0 EV",
+        "exposureProgram": "手动 (M)",
+        "meteringMode": "矩阵测光",
+        "whiteBalance": "AWB",
+        "colorSpace": "sRGB",
+        "software": "Ver.03.12",
+        "iso": 1600,
+        "pixelWidth": 2200,
+        "pixelHeight": 1467,
+        "fileSize": 105604
+      },
+      "tags": [],
+      "image": {
+        "small": "uploads/rec-67aea5be-7f6f-449f-96d5-4cd94f9a05f5-592b0e7ead-thumb.webp",
+        "large": "uploads/rec-67aea5be-7f6f-449f-96d5-4cd94f9a05f5-592b0e7ead-full.webp",
+        "width": 2200,
+        "height": 1467
+      },
+      "isSample": false,
+      "createdAt": 1797904666635
     }
   ],
   "species": [
@@ -470,6 +511,22 @@
       "length": "—",
       "habitat": "—",
       "description": "红尾水鸲（学名： Phoenicurus fuliginosus），又名铅色水鸫、铅色水鸲，台湾话称石青仔（台罗：tsio̍h-tshenn-á/tsio̍h-tshinn-á），为鹟科红尾鸲属下的一个种。分布于南亚、东南亚和中国。雄鸟为灰蓝色，雌鸟则为灰色。其俗名源于其颜色类似铅。它们通常栖息于快速流动的溪流和河流附近。"
+    },
+    {
+      "id": "custom-mxy20nb0-y40x",
+      "name": "凤头百灵",
+      "englishName": "Crested Lark",
+      "latinName": "Galerida cristata",
+      "group": "鸣禽",
+      "order": "雀形目",
+      "family": "百灵科",
+      "residency": "留鸟",
+      "iucn": "LC",
+      "protection": "三有保护动物",
+      "endemic": false,
+      "length": "—",
+      "habitat": "—",
+      "description": "凤头百灵（学名： Galerida cristata）为百灵科凤头百灵属的鸟类，俗名凤头阿鹨儿。分布于印度、前苏联、阿富汗、蒙古、伊朗以及中国大陆的东北、河北、河南、山东、山西、陕西、内蒙古、甘肃、宁夏、青海、新疆、四川、西藏、江苏等地，主要生活于沙漠边缘、半荒漠或绿洲附近以及也见在农田和燎荒地活动。该物种的模式产地在奥地利维也纳。"
     }
   ],
   "settings": {
@@ -507,6 +564,7 @@
     "photoOrder": [
       "rec-0077136f-b3c8-470f-8b7b-48ee2eca3c9c",
       "rec-5578b207-37a6-4844-9c1a-5df0692b7ad1",
+      "rec-67aea5be-7f6f-449f-96d5-4cd94f9a05f5",
       "rec-284f85de-fd29-44a7-a0b4-09f9319e2eab",
       "rec-a43ce05c-e64c-4610-bdd5-b5bede90316b",
       "rec-1d897b3d-cd54-48bc-9da6-dc545a7ef18a",
